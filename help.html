@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Help · PD Equipment Certs</title>
+<meta name="theme-color" content="#16324a">
+<link rel="icon" href="icon-192.png">
+<style>
+/* Layout: one readable column; a sticky header with a way back to the app; numbered steps only where order matters. */
+:root{
+  --bg:#eef1f4; --panel:#ffffff; --fg:#17202a; --muted:#5b6774; --line:#d2d8de;
+  --band:#16324a; --band-fg:#ffffff; --accent:#1f5f8b;
+  --ok:#1d7a46; --ok-bg:#e2f3e9; --warn:#9a5b00; --warn-bg:#fdf0dc; --bad:#b3261e; --bad-bg:#fbe5e3;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; --mono:ui-monospace,"SF Mono",Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#11161b; --panel:#1a2128; --fg:#e5e9ed; --muted:#9aa6b1; --line:#2e3842; --band:#0e2233; --accent:#5ea6d6;
+  --ok:#6fd39b; --ok-bg:#16301f; --warn:#f3b45c; --warn-bg:#33270f; --bad:#ff8a80; --bad-bg:#3a1a18; color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.55}
+header{background:var(--band);color:var(--band-fg);position:sticky;top:0;z-index:5;
+  padding:calc(env(safe-area-inset-top,0px) + 12px) max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));
+  display:flex;align-items:center;gap:12px}
+header b{flex:1;font-size:1.02rem}
+header a{color:var(--band-fg);text-decoration:none;font-weight:600;background:rgba(255,255,255,.14);border-radius:999px;padding:6px 14px;font-size:.9rem}
+main{max-width:680px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}
+h1{font-size:1.5rem;margin:4px 0 4px;text-wrap:balance}
+.lede{color:var(--muted);margin:0 0 18px}
+nav{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:22px}
+nav b{display:block;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+nav ol{margin:0;padding-left:20px;columns:2;column-gap:24px}
+nav a{color:var(--accent);text-decoration:none}
+@media (max-width:480px){nav ol{columns:1}}
+section{border-top:1px solid var(--line);padding-top:20px;margin-top:24px}
+h2{font-size:1.2rem;margin:0 0 8px;text-wrap:balance}
+h3{font-size:1rem;margin:18px 0 6px}
+p,li{max-width:65ch}
+ol.steps{padding-left:22px} ol.steps li{margin:4px 0}
+figure{margin:14px 0;display:flex;justify-content:center}
+figure img{width:min(100%,340px);height:auto;border-radius:14px;border:1px solid var(--line);box-shadow:0 4px 16px rgba(0,0,0,.08)}
+.pill{display:inline-block;font-size:.78rem;font-weight:700;border-radius:999px;padding:1px 9px}
+.ok{color:var(--ok);background:var(--ok-bg)} .warn{color:var(--warn);background:var(--warn-bg)} .bad{color:var(--bad);background:var(--bad-bg)}
+.btn{display:inline-block;font-weight:600;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--panel);white-space:nowrap}
+.tip{background:var(--panel);border:1px solid var(--line);border-left-width:4px;border-left-color:var(--accent);border-radius:8px;padding:10px 14px;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+.tw{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+code{font-family:var(--mono);font-size:.9em}
+.foot{color:var(--muted);font-size:.85rem;margin-top:32px;text-align:center}
+</style>
+</head>
+<body>
+<header><b>Help</b><a href="./">‹ Back to app</a></header>
+<main>
+  <h1>PD Equipment Certs</h1>
+  <p class="lede">Look up any pressure control item by S/N, label scan, color or rating, open its cert, and send certs to clients. It works without signal once set up.</p>
+
+  <nav aria-label="Contents"><b>Contents</b>
+    <ol>
+      <li><a href="#setup">Set up a device</a></li>
+      <li><a href="#find">Find an item</a></li>
+      <li><a href="#item">The item card</a></li>
+      <li><a href="#offline">No signal</a></li>
+      <li><a href="#folders">Folders</a></li>
+      <li><a href="#bulk">Add many items at once</a></li>
+      <li><a href="#share">Send certs to a client</a></li>
+      <li><a href="#labels">Clients scanning labels</a></li>
+      <li><a href="#trouble">If something isn't working</a></li>
+    </ol>
+  </nav>
+
+  <section id="setup">
+    <h2>1. Set up a device</h2>
+    <p>Do this once on each phone, tablet or computer, while you have signal.</p>
+    <ol class="steps">
+      <li>Open <b>certs.borealpd.com</b>.</li>
+      <li>Tap <span class="btn">Keep list on this device</span>. The item list downloads. It's only text (S/N, item, rating, dates), not the cert PDFs.</li>
+      <li>Add it to your home screen:
+        <ul>
+          <li><b>iPhone:</b> Share button → <b>Add to Home Screen</b>.</li>
+          <li><b>Android:</b> ⋮ menu → <b>Install app</b> or <b>Add to Home screen</b>.</li>
+          <li><b>PC:</b> bookmark it, or use the install icon at the right end of the address bar.</li>
+        </ul></li>
+      <li>Open it once from the home screen. From then on it opens with or without signal.</li>
+    </ol>
+    <figure><img src="help/01-first-open.jpg" alt="The app the first time it opens, with the Keep list on this device button" width="390" height="460" loading="lazy"></figure>
+    <div class="tip">The list refreshes itself whenever the app is open with signal (at most every 30 minutes), so new items show up without doing anything.</div>
+  </section>
+
+  <section id="find">
+    <h2>2. Find an item</h2>
+    <h3>Search</h3>
+    <p>Type part of an S/N or item name, like <code>1308</code> or <code>riser</code>. Results show as you type, with each item's cert status.</p>
+    <figure><img src="help/03-search.jpg" alt="Search results for riser, each with a checkbox, S/N, item name and status" width="390" height="620" loading="lazy"></figure>
+    <h3>Scan a label</h3>
+    <p>Tap <span class="btn">Scan</span> and point the camera at the QR code on the equipment. The app jumps straight to that item. If the camera is blocked, it lets you take a photo of the label instead. Scanning works with no signal.</p>
+    <h3>Filters</h3>
+    <p>Under the search box, narrow the list by <b>Color</b>, <b>Rating</b> (pressure or weight) and <b>Cert status</b>. Filters work with or without a search. A filter in use is outlined in blue.</p>
+    <figure><img src="help/02-home.jpg" alt="Search box, Scan button, the three filter menus and the Folders button" width="390" height="330" loading="lazy"></figure>
+  </section>
+
+  <section id="item">
+    <h2>3. The item card</h2>
+    <p>Tap any result to open its card: S/N, item, rating, color, cert date and recert due date, with a status badge:</p>
+    <div class="tw"><table>
+      <tr><th>Badge</th><th>Means</th></tr>
+      <tr><td><span class="pill ok">Current</span></td><td>Cert is good. Recert is more than 30 days away.</td></tr>
+      <tr><td><span class="pill warn">Due soon</span></td><td>Recert is due within 30 days.</td></tr>
+      <tr><td><span class="pill bad">Overdue</span></td><td>Past the recert due date.</td></tr>
+    </table></div>
+    <figure><img src="help/06-item.jpg" alt="Item card for 1308-352 showing Due soon, the dates, and the cert buttons" width="390" height="1000" loading="lazy"></figure>
+    <p>Each cert PDF on the item has its own buttons. Some items have up to 4 certs.</p>
+    <div class="tw"><table>
+      <tr><th>Button</th><th>What it does</th></tr>
+      <tr><td><span class="btn">Open cert</span></td><td>Opens the cert in a new tab. Big certs can take 10–20 seconds the first time. It also keeps a copy in the app, so next time it opens instantly, even with no signal.</td></tr>
+      <tr><td><span class="btn">Save to device</span></td><td>Puts a copy in your Downloads folder (Files on iPhone), for emailing or keeping. If it says <i>Cert ready</i>, tap it again to save.</td></tr>
+      <tr><td><span class="btn">Keep offline</span></td><td>Keeps a copy in the app without opening it, for a job where there's no signal. <span class="btn">Remove offline copy</span> frees the space.</td></tr>
+      <tr><td><span class="btn">Add to folder</span></td><td>Puts the item in a folder. See <a href="#folders">Folders</a>.</td></tr>
+    </table></div>
+    <div class="tip"><b>Available offline</b> under a cert means a copy is kept in the app. It is <i>not</i> in your Downloads folder. Use <span class="btn">Save to device</span> for that.</div>
+  </section>
+
+  <section id="offline">
+    <h2>4. No signal</h2>
+    <p>The red <b>No signal</b> tag at the top tells you you're offline. Everything still works from what's kept on the device:</p>
+    <ul>
+      <li>Search, filters and scanning use the saved item list.</li>
+      <li>Certs marked <b>Available offline</b> open normally.</li>
+      <li>Opening any other cert adds it to <b>Waiting for signal</b>. When you're back in service, the app downloads it on its own and shows a note when it's ready.</li>
+    </ul>
+    <figure><img src="help/08-offline.jpg" alt="The app with no signal, showing the Waiting for signal note" width="390" height="560" loading="lazy"></figure>
+    <div class="tip">Heading somewhere without service? Put the job's equipment in a folder first. Adding an item to a folder keeps its certs offline automatically.</div>
+  </section>
+
+  <section id="folders">
+    <h2>5. Folders</h2>
+    <p>Group items by job, pad, client or trailer. Folders live on your device.</p>
+    <ol class="steps">
+      <li>Open an item and tap <span class="btn">Add to folder</span>.</li>
+      <li>Pick a folder, or type a name like <i>Acme 4-21 Pad</i> and tap <span class="btn">Add</span>.</li>
+      <li>Tap <span class="btn">📁 Folders</span> at the top to see all your folders.</li>
+    </ol>
+    <p>Inside a folder you see every item with its status, and a count like <span class="pill ok">4 current</span> <span class="pill bad">1 overdue</span>. That's a quick check before rig-up. Tap ✕ to take an item out. <b>Rename</b> and <b>Delete folder</b> are at the bottom. Deleting a folder doesn't delete the offline copies of its certs.</p>
+  </section>
+
+  <section id="bulk">
+    <h2>6. Add many items at once</h2>
+    <p>Every result has a checkbox, so you can fill a folder without opening each item.</p>
+    <ol class="steps">
+      <li>Search and/or set the filters, for example <b>Red</b> + <b>10K(PSI)</b>.</li>
+      <li>Tap <span class="btn">Select all</span> in the bar at the bottom.</li>
+      <li>Untick anything you don't want, like an overdue item.</li>
+      <li>Tap <span class="btn">Add to folder</span> and pick or name a folder.</li>
+    </ol>
+    <figure><img src="help/04-filters.jpg" alt="Red and 10K filters applied, four items ticked and the overdue one unticked" width="390" height="820" loading="lazy"></figure>
+    <figure><img src="help/05-add-to-folder.jpg" alt="Add 4 items to folder, with a new folder name typed in" width="390" height="620" loading="lazy"></figure>
+    <p>You can change the search or filters between ticks. What you've ticked stays ticked until you tap <span class="btn">Clear</span>. If some items are already in the folder, only the missing ones are added.</p>
+  </section>
+
+  <section id="share">
+    <h2>7. Send certs to a client</h2>
+    <p>Open the folder, then pick one:</p>
+    <div class="tw"><table>
+      <tr><th>Button</th><th>What you get</th></tr>
+      <tr><td><span class="btn">Share certs</span></td><td>Tap once to gather the certs, then <span class="btn">Share now</span> to open your device's share menu (email, text, Teams, Drive). A few certs go as separate PDFs. If there are too many to share at once, they go as one ZIP. On a PC that can't share, the ZIP is saved for you to attach.</td></tr>
+      <tr><td><span class="btn">Save as ZIP</span></td><td>One file named after the folder, like <i>Acme 4-21 Pad certs.zip</i>. Opening it gives a folder with every cert PDF, named by S/N, plus a <b>Cert list</b> spreadsheet with each item's S/N, rating, dates and status.</td></tr>
+    </table></div>
+    <figure><img src="help/07-folder.jpg" alt="A folder with four current items and the Share now and Save as ZIP buttons" width="390" height="780" loading="lazy"></figure>
+    <div class="tip">If any certs aren't on the device yet and there's no signal, the app tells you which ones were left out.</div>
+  </section>
+
+  <section id="labels">
+    <h2>8. Clients scanning labels</h2>
+    <p>Anyone can scan an equipment label with their phone's normal camera. It opens this site on that item, with its cert status and <span class="btn">Open cert</span>. They don't need the app, an account or a login, but they do need signal.</p>
+    <p>Only cert details are shown: S/N, item, rating, color, dates, status and the cert PDF. Work and sales order numbers and other Airtable fields are never shown.</p>
+  </section>
+
+  <section id="trouble">
+    <h2>9. If something isn't working</h2>
+    <div class="tw"><table>
+      <tr><th>Problem</th><th>Try this</th></tr>
+      <tr><td>New items don't show up</td><td>Open the app with signal and wait a few seconds. The line under the title says when the list was last updated.</td></tr>
+      <tr><td>A cert won't open</td><td>Wait for it to finish (big ones take a while). If it says <i>Couldn't get the cert (…)</i>, try again in a minute, and tell the office what's in the brackets if it keeps happening.</td></tr>
+      <tr><td>Nothing happens when sharing</td><td>Tap <span class="btn">Share certs</span>, wait for <span class="btn">Share now</span>, then tap that.</td></tr>
+      <tr><td>Search says it needs the item list</td><td>Tap <span class="btn">Keep list on this device</span> while you have signal.</td></tr>
+      <tr><td>"The app's Airtable connection isn't working"</td><td>Tell the office. The connection behind the app needs checking.</td></tr>
+      <tr><td>The app looks out of date</td><td>Open it with signal and reload it twice. The version number is at the bottom of the main screen.</td></tr>
+    </table></div>
+  </section>
+
+  <p class="foot">Boreal PD Equipment Certs · <a href="./" style="color:var(--accent)">Back to app</a></p>
+</main>
+</body>
+</html>

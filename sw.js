@@ -1,8 +1,10 @@
 // Keeps the app working without signal. Bump VERSION when any app file changes.
-const VERSION = "pd-certs-app-v1.7";
+const VERSION = "pd-certs-app-v1.8";
 const PDF_CACHE = "pd-cert-pdfs";
 const JSQR = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
-const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
+const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",
+  "./help.html", "./help/01-first-open.jpg", "./help/02-home.jpg", "./help/03-search.jpg", "./help/04-filters.jpg",
+  "./help/05-add-to-folder.jpg", "./help/06-item.jpg", "./help/07-folder.jpg", "./help/08-offline.jpg"];
 
 self.addEventListener("install", e => {
   e.waitUntil((async () => {
@@ -30,10 +32,11 @@ self.addEventListener("fetch", e => {
     e.respondWith((async () => {
       try {
         const res = await fetch(req);
-        const c = await caches.open(VERSION); c.put("./index.html", res.clone());
+        const isHelp = /\/help\.html$/.test(url.pathname);
+        const c = await caches.open(VERSION); c.put(isHelp ? "./help.html" : "./index.html", res.clone());
         return res;
       } catch (err) {
-        return (await caches.match("./index.html")) || (await caches.match("./")) || Response.error();
+        return (await caches.match(req, { ignoreSearch: true })) || (await caches.match("./index.html")) || (await caches.match("./")) || Response.error();
       }
     })());
     return;
