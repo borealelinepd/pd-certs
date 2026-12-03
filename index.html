@@ -152,7 +152,7 @@ dt{color:var(--muted)} dd{margin:0;font-weight:600;font-variant-numeric:tabular-
 <script>
 // ================== SETTINGS (edit these) ==================
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwtY8NOUGU8S1A9uiwFsaNFA-00dfA2mGYKGq49tQB1xtl7SR7td6Q1GvtT7M8M1Ph2/exec";   // the Web app URL from your Apps Script (ends in /exec)
-const APP_VERSION = "1.2";
+const APP_VERSION = "1.3";
 // ===========================================================
 
 (function(){
@@ -349,9 +349,15 @@ async function renderItem(){
     bOpen.onclick=async()=>{
       if(ready){ openBlob(ready,a.filename,false); return; }
       if(!online()){ addWaiting(it); refresh(); toast("No signal. It will download when you're back in service."); return; }
+      // Open the tab right on the click (browsers block tabs opened seconds later), then fill it in.
+      let w=null; try{ w=window.open("","_blank"); }catch(_){}
+      if(w){ try{ w.document.title="Loading cert…"; w.document.body.style.cssText="margin:0;font:16px system-ui,sans-serif;display:grid;place-items:center;height:100vh;color:#5b6774";
+        w.document.body.textContent="Loading "+(it.sn||"cert")+(a.size>3e6?" ("+fmtSize(a.size)+")":"")+"…"; }catch(_){} }
       bOpen.disabled=true; bOpen.textContent=a.size>3e6?`Downloading ${fmtSize(a.size)}…`:"Downloading…";
-      try{ const blob=await downloadPdf(it,a); setReady(blob); bOpen.disabled=false; toast("Cert ready. Tap View cert."); }
-      catch(e){ bOpen.disabled=false; setReady(null);
+      try{ const blob=await downloadPdf(it,a); setReady(blob); bOpen.disabled=false;
+        if(w && !w.closed){ const u=URL.createObjectURL(new Blob([blob],{type:"application/pdf"})); w.location.href=u; setTimeout(()=>URL.revokeObjectURL(u),300000); }
+        else toast("Cert ready. Tap View cert."); }
+      catch(e){ bOpen.disabled=false; setReady(null); if(w && !w.closed) try{ w.close(); }catch(_){}
         if(navigator.onLine===false){ addWaiting(it); toast("Lost signal. It will download when you're back in service."); }
         else toast("Couldn't get the cert ("+(e.code||e.message||"error")+"). Try again in a minute."); }
       finally{ refresh(); } };
