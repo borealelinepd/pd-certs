@@ -118,8 +118,8 @@ dt{color:var(--muted)} dd{margin:0;font-weight:600;font-variant-numeric:tabular-
   <div class="note good" id="readyNote" hidden></div>
   <div class="note warn" id="waitNote" hidden></div>
   <div class="note" id="setupNote" hidden>
-    <div><b>Keep the item list on this phone?</b> Then search and scanning work with no signal. It downloads the list now and refreshes it when you have signal.</div>
-    <div class="row"><button class="primary" id="keepList" type="button">Keep list on this phone</button></div>
+    <div><b>Keep the item list on this device?</b> Then search and scanning work with no signal. It downloads the list now and refreshes it when you have signal.</div>
+    <div class="row"><button class="primary" id="keepList" type="button">Keep list on this device</button></div>
   </div>
 
   <section id="results" class="list" aria-label="Search results" hidden></section>
@@ -152,7 +152,7 @@ dt{color:var(--muted)} dd{margin:0;font-weight:600;font-variant-numeric:tabular-
 <script>
 // ================== SETTINGS (edit these) ==================
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwtY8NOUGU8S1A9uiwFsaNFA-00dfA2mGYKGq49tQB1xtl7SR7td6Q1GvtT7M8M1Ph2/exec";   // the Web app URL from your Apps Script (ends in /exec)
-const APP_VERSION = "1.4";
+const APP_VERSION = "1.5";
 // ===========================================================
 
 (function(){
@@ -281,14 +281,14 @@ function clearViews(){ for(const id of ["results","emptyMsg","item","folders","f
 function showMessage(msg){ clearViews(); $("emptyMsg").textContent=msg; $("emptyMsg").hidden=false; }
 function showMissing(t,offline){
   showMessage(offline
-    ? `${t.sn||"That item"} isn't in the list saved on this phone. Look it up again when you have signal.`
+    ? `${t.sn||"That item"} isn't in the list saved on this device. Look it up again when you have signal.`
     : `No item found for ${t.sn||"that code"}. Check the S/N on the label.`);
 }
 function runSearch(){
   const q=norm($("q").value);
   if(!q){ if(!current){ clearViews(); } return; }
   current=null; clearViews();
-  if(!data){ showMessage(online()?"Searching needs the item list on this phone. Tap “Keep list on this phone” above.":"Searching needs the item list on this phone. Connect to download it."); return; }
+  if(!data){ showMessage(online()?"Searching needs the item list on this device. Tap “Keep list on this device” above.":"Searching needs the item list on this device. Connect to download it."); return; }
   const words=q.split(" ");
   const hits=data.items.filter(i=>{ const h=norm(i.sn+" "+i.name); return words.every(w=>h.includes(w)); });
   hits.sort((a,b)=>(norm(a.sn).startsWith(q)?0:1)-(norm(b.sn).startsWith(q)?0:1));
@@ -337,7 +337,7 @@ async function renderItem(){
     const badge=document.createElement("div"); badge.className="badge"; badge.textContent="Checking…";
     const acts=document.createElement("div"); acts.className="acts";
     const bOpen=document.createElement("button"); bOpen.type="button"; bOpen.className="primary wide"; bOpen.textContent="Open cert";
-    const bSave=document.createElement("button"); bSave.type="button"; bSave.textContent="Save to phone";
+    const bSave=document.createElement("button"); bSave.type="button"; bSave.textContent="Save to device";
     const bKeep=document.createElement("button"); bKeep.type="button"; bKeep.textContent="Keep offline";
     acts.append(bOpen,bSave,bKeep); wrap.append(fn,badge,acts); card.append(wrap);
     let ready=null;                                   // PDF held in memory so a tap can open it straight away
@@ -365,7 +365,7 @@ async function renderItem(){
       if(ready){ openBlob(ready,a.filename,true); return; }
       if(!online()){ addWaiting(it); refresh(); toast("No signal. It will download when you're back in service."); return; }
       bSave.disabled=true; const old=bSave.textContent; bSave.textContent="Downloading…";
-      try{ const blob=await downloadPdf(it,a); setReady(blob); toast("Cert ready. Tap Save to phone again."); }
+      try{ const blob=await downloadPdf(it,a); setReady(blob); toast("Cert ready. Tap Save to device again."); }
       catch(e){ toast("Couldn't get the cert ("+(e.code||e.message||"error")+"). Try again in a minute."); }
       finally{ bSave.disabled=false; bSave.textContent=old; refresh(); } };
     bKeep.onclick=async()=>{ const have=await cachedPdf(a);
@@ -525,7 +525,7 @@ function missingNote(missing){ return missing.length? ` Missing: ${missing.join(
 async function zipFolder(f,btn){
   btn.disabled=true;
   try{ const {items,files,missing}=await folderFiles(f,btn,"Preparing");
-    if(!files.length){ toast("None of the certs are on this phone yet."+missingNote(missing)); return; }
+    if(!files.length){ toast("None of the certs are on this device yet."+missingNote(missing)); return; }
     const base=cleanName(f.name), enc=new TextEncoder(); const list=[];
     for(const x of files) list.push({name:base+"/"+x.name, data:new Uint8Array(await x.blob.arrayBuffer())});
     list.push({name:base+"/Cert list.csv", data:enc.encode(csvFor(items))});
@@ -537,12 +537,12 @@ async function zipFolder(f,btn){
 async function shareFolder(f,btn){
   btn.disabled=true;
   try{ const {files,missing}=await folderFiles(f,btn,"Preparing");
-    if(!files.length){ toast("None of the certs are on this phone yet."+missingNote(missing)); return; }
+    if(!files.length){ toast("None of the certs are on this device yet."+missingNote(missing)); return; }
     const fl=files.map(x=>new File([x.blob],x.name,{type:"application/pdf"}));
     if(navigator.canShare && navigator.canShare({files:fl})){
       try{ await navigator.share({files:fl, title:f.name+" certs", text:`Certs for ${f.name} (${fl.length})`}); if(missing.length) toast("Shared."+missingNote(missing)); }
       catch(e){ if(e&&e.name!=="AbortError") toast("Couldn't share. Try Save as ZIP instead."); }
-    } else { toast("This phone can't share several files at once, so the folder was saved as a ZIP instead."); btn.disabled=false; btn.textContent="Share certs"; await zipFolder(f,btn); return; }
+    } else { toast("This device can't share several files at once, so the folder was saved as a ZIP instead."); btn.disabled=false; btn.textContent="Share certs"; await zipFolder(f,btn); return; }
   }catch(e){ toast("Couldn't share. Try Save as ZIP instead."); }
   finally{ btn.disabled=false; btn.textContent="Share certs"; }
 }
