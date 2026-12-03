@@ -177,7 +177,7 @@ dt{color:var(--muted)} dd{margin:0;font-weight:600;font-variant-numeric:tabular-
 <script>
 // ================== SETTINGS (edit these) ==================
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwtY8NOUGU8S1A9uiwFsaNFA-00dfA2mGYKGq49tQB1xtl7SR7td6Q1GvtT7M8M1Ph2/exec";   // the Web app URL from your Apps Script (ends in /exec)
-const APP_VERSION = "1.6";
+const APP_VERSION = "1.7";
 // ===========================================================
 
 (function(){
@@ -494,6 +494,7 @@ function showFolder(id){
   const bShare=document.createElement("button"); bShare.type="button"; bShare.className="primary"; bShare.textContent="Share certs";
   const bZip=document.createElement("button"); bZip.type="button"; bZip.textContent="Save as ZIP";
   bShare.disabled=bZip.disabled=!items.length;
+  if(sharePrep && sharePrep.sig===folderSig(f)) bShare.textContent=`Share now (${sharePrep.pdfs.length} cert${sharePrep.pdfs.length===1?"":"s"})`;
   bShare.onclick=()=>shareFolder(f,bShare); bZip.onclick=()=>zipFolder(f,bZip);
   acts.append(bShare,bZip); card.append(acts);
   if(!items.length){ const p=document.createElement("p"); p.className="muted"; p.style.margin="0"; p.textContent="No items yet. Search or scan an item, then tap “Add to folder”."; card.append(p); }
@@ -591,29 +592,53 @@ function makeZip(files){                         // [{name, data:Uint8Array}] ->
 }
 function saveBlob(blob,filename){ const u=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=u; a.download=filename; document.body.append(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(u);a.remove();},60000); }
 function missingNote(missing){ return missing.length? ` Missing: ${missing.join(", ")}${online()?"":" (no signal)"}.` : ""; }
+async function buildZip(f,items,files){
+  const base=cleanName(f.name), enc=new TextEncoder(), list=[];
+  for(const x of files) list.push({name:base+"/"+x.name, data:new Uint8Array(await x.blob.arrayBuffer())});
+  list.push({name:base+"/Cert list.csv", data:enc.encode(csvFor(items))});
+  return {blob:makeZip(list), name:base+" certs.zip"};
+}
 async function zipFolder(f,btn){
   btn.disabled=true;
   try{ const {items,files,missing}=await folderFiles(f,btn,"Preparing");
     if(!files.length){ toast("None of the certs are on this device yet."+missingNote(missing)); return; }
-    const base=cleanName(f.name), enc=new TextEncoder(); const list=[];
-    for(const x of files) list.push({name:base+"/"+x.name, data:new Uint8Array(await x.blob.arrayBuffer())});
-    list.push({name:base+"/Cert list.csv", data:enc.encode(csvFor(items))});
-    saveBlob(makeZip(list), base+" certs.zip");
-    toast(`Saved ${files.length} cert${files.length===1?"":"s"} as ${base} certs.zip.`+missingNote(missing));
+    const z=await buildZip(f,items,files);
+    saveBlob(z.blob, z.name);
+    toast(`Saved ${files.length} cert${files.length===1?"":"s"} as ${z.name}.`+missingNote(missing));
   }catch(e){ toast("Couldn't make the ZIP. Try again."); }
   finally{ btn.disabled=false; btn.textContent="Save as ZIP"; }
 }
-async function shareFolder(f,btn){
+// Sharing has to start right on a tap, so the first tap gathers the certs and the
+// second tap ("Share now") opens the share menu straight away.
+let sharePrep=null;
+const folderSig=f=>f.id+"|"+f.items.join(",");
+function shareFolder(f,btn){
+  if(sharePrep && sharePrep.sig===folderSig(f)){ doShare(f,btn,sharePrep); return; }
+  prepareShare(f,btn);
+}
+async function prepareShare(f,btn){
   btn.disabled=true;
-  try{ const {files,missing}=await folderFiles(f,btn,"Preparing");
-    if(!files.length){ toast("None of the certs are on this device yet."+missingNote(missing)); return; }
-    const fl=files.map(x=>new File([x.blob],x.name,{type:"application/pdf"}));
-    if(navigator.canShare && navigator.canShare({files:fl})){
-      try{ await navigator.share({files:fl, title:f.name+" certs", text:`Certs for ${f.name} (${fl.length})`}); if(missing.length) toast("Shared."+missingNote(missing)); }
-      catch(e){ if(e&&e.name!=="AbortError") toast("Couldn't share. Try Save as ZIP instead."); }
-    } else { toast("This device can't share several files at once, so the folder was saved as a ZIP instead."); btn.disabled=false; btn.textContent="Share certs"; await zipFolder(f,btn); return; }
-  }catch(e){ toast("Couldn't share. Try Save as ZIP instead."); }
-  finally{ btn.disabled=false; btn.textContent="Share certs"; }
+  try{ const {items,files,missing}=await folderFiles(f,btn,"Preparing");
+    if(!files.length){ toast("None of the certs are on this device yet."+missingNote(missing)); btn.textContent="Share certs"; return; }
+    const pdfs=files.map(x=>new File([x.blob],x.name,{type:"application/pdf"}));
+    const z=await buildZip(f,items,files);
+    const zip=new File([z.blob],z.name,{type:"application/zip"});
+    sharePrep={sig:folderSig(f), pdfs, zip, zipBlob:z.blob, missing};
+    btn.textContent=`Share now (${pdfs.length} cert${pdfs.length===1?"":"s"})`;
+    toast("Ready. Tap “Share now”."+missingNote(missing));
+  }catch(e){ btn.textContent="Share certs"; toast("Couldn't get the certs ready. Try again."); }
+  finally{ btn.disabled=false; }
+}
+function doShare(f,btn,prep){
+  const can=files=>{ try{ return !!(navigator.canShare && navigator.canShare({files})); }catch(e){ return false; } };
+  const title=f.name+" certs", text=`Certs for ${f.name}`;
+  let data=null;
+  if(can(prep.pdfs)) data={files:prep.pdfs,title,text};
+  else if(can([prep.zip])) data={files:[prep.zip],title,text};
+  if(!data){ saveBlob(prep.zipBlob, prep.zip.name); toast("This browser can't share files, so the folder was saved as "+prep.zip.name+" instead. Attach that to your email."); return; }
+  navigator.share(data).then(()=>{ toast(data.files.length>1?`Shared ${data.files.length} certs.`:"Shared the folder as a ZIP."); })
+    .catch(e=>{ if(e&&e.name==="AbortError") return;
+      saveBlob(prep.zipBlob, prep.zip.name); toast("Sharing didn't work here, so the folder was saved as "+prep.zip.name+" instead."); });
 }
 
 // ---------- status lines ----------
