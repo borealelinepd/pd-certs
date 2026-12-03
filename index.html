@@ -83,6 +83,7 @@ dt{color:var(--muted)} dd{margin:0;font-weight:600;font-variant-numeric:tabular-
 .filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .filters select{font:inherit;font-size:.95rem;padding:11px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--fg);min-width:0;width:100%}
 .filters select.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.filters #fItem{grid-column:1/-1}
 @media (max-width:440px){.filters{grid-template-columns:1fr 1fr}.filters #fStatus{grid-column:1/3}}
 .rowc{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:stretch;border-bottom:1px solid var(--line)}
 .rowc:last-child{border-bottom:0}
@@ -132,6 +133,7 @@ dt{color:var(--muted)} dd{margin:0;font-weight:600;font-variant-numeric:tabular-
   </div>
 
   <div class="filters" id="filters" hidden>
+    <select id="fItem" aria-label="Filter by item description"><option value="">Any item</option></select>
     <select id="fColor" aria-label="Filter by color"><option value="">Any color</option></select>
     <select id="fRating" aria-label="Filter by pressure or weight rating"><option value="">Any rating</option></select>
     <select id="fStatus" aria-label="Filter by cert status"><option value="">Any cert status</option><option value="ok">Current</option><option value="warn">Due soon</option><option value="bad">Overdue</option><option value="na">No cert date</option></select>
@@ -180,7 +182,7 @@ dt{color:var(--muted)} dd{margin:0;font-weight:600;font-variant-numeric:tabular-
 <script>
 // ================== SETTINGS (edit these) ==================
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwtY8NOUGU8S1A9uiwFsaNFA-00dfA2mGYKGq49tQB1xtl7SR7td6Q1GvtT7M8M1Ph2/exec";   // the Web app URL from your Apps Script (ends in /exec)
-const APP_VERSION = "1.8";
+const APP_VERSION = "1.9";
 // ===========================================================
 
 (function(){
@@ -317,16 +319,20 @@ const SHOW_MAX=200;
 function ratingKey(r){ const t=String(r||""); const m=t.replace(/,/g,"").match(/([\d.]+)\s*(K)?/i); let n=m?parseFloat(m[1])*(m[2]?1000:1):Infinity; return [/psi/i.test(t)?0:1,n,t]; }
 function populateFilters(){
   if(!data){ $("filters").hidden=true; return; }
-  const fill=(id,vals,label)=>{ const el=$(id), keep=el.value; el.textContent="";
+  const fill=(id,vals,label,noneLabel)=>{ const el=$(id), keep=el.value; el.textContent="";
     const o0=document.createElement("option"); o0.value=""; o0.textContent=label; el.append(o0);
+    if(noneLabel){ const on=document.createElement("option"); on.value="__none"; on.textContent=noneLabel; el.append(on); }
     for(const v of vals){ const o=document.createElement("option"); o.value=v; o.textContent=v; el.append(o); }
-    el.value=vals.includes(keep)?keep:""; };
+    el.value=(vals.includes(keep)||(keep==="__none"&&noneLabel))?keep:""; };
   const colors=[...new Set(data.items.map(i=>i.color).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
   const ratings=[...new Set(data.items.map(i=>i.rating).filter(Boolean))].sort((a,b)=>{ const x=ratingKey(a),y=ratingKey(b); return x[0]-y[0]||x[1]-y[1]||x[2].localeCompare(y[2]); });
-  fill("fColor",colors,"Any color"); fill("fRating",ratings,"Any rating");
+  const names=[...new Set(data.items.map(i=>i.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:"base"}));
+  fill("fItem",names,"Any item",data.items.some(i=>!i.name)?"(No item description)":"");
+  fill("fColor",colors,"Any color",data.items.some(i=>!i.color)?"(No color)":"");
+  fill("fRating",ratings,"Any rating",data.items.some(i=>!i.rating)?"(No rating)":"");
   $("filters").hidden=false; markFilters();
 }
-function markFilters(){ for(const id of ["fColor","fRating","fStatus"]) $(id).classList.toggle("on",!!$(id).value); }
+function markFilters(){ for(const id of ["fItem","fColor","fRating","fStatus"]) $(id).classList.toggle("on",!!$(id).value); }
 function updateSelbar(){
   const n=selected.size, bar=$("selbar");
   bar.hidden=!n && !(lastHits.length && !$("results").hidden);
@@ -335,15 +341,17 @@ function updateSelbar(){
   $("selClear").hidden=!n; $("selAdd").hidden=!n;
 }
 function runSearch(){
-  const q=norm($("q").value), fc=$("fColor").value, fr=$("fRating").value, fs=$("fStatus").value;
+  const q=norm($("q").value), fi=$("fItem").value, fc=$("fColor").value, fr=$("fRating").value, fs=$("fStatus").value;
+  const match=(v,f)=>!f || (f==="__none" ? !v : v===f);
   markFilters();
-  if(!q && !fc && !fr && !fs){ lastHits=[]; if(!current){ clearViews(); } updateSelbar(); return; }
+  if(!q && !fi && !fc && !fr && !fs){ lastHits=[]; if(!current){ clearViews(); } updateSelbar(); return; }
   current=null; clearViews();
   if(!data){ lastHits=[]; updateSelbar(); showMessage(online()?"Searching needs the item list on this device. Tap “Keep list on this device” above.":"Searching needs the item list on this device. Connect to download it."); return; }
   const words=q?q.split(" "):[];
   const hits=data.items.filter(i=>{
-    if(fc && i.color!==fc) return false;
-    if(fr && i.rating!==fr) return false;
+    if(!match(i.name,fi)) return false;
+    if(!match(i.color,fc)) return false;
+    if(!match(i.rating,fr)) return false;
     if(fs && statusOf(i).cls!==fs) return false;
     if(!words.length) return true;
     const h=norm(i.sn+" "+i.name); return words.every(w=>h.includes(w)); });
@@ -368,7 +376,7 @@ function runSearch(){
 }
 let backTo=null;
 function showItem(it,from){
-  backTo=from||(($("q").value||$("fColor").value||$("fRating").value||$("fStatus").value)?{type:"results"}:null);
+  backTo=from||(($("q").value||$("fItem").value||$("fColor").value||$("fRating").value||$("fStatus").value)?{type:"results"}:null);
   current=it; clearViews(); $("selbar").hidden=true; renderItem(); window.scrollTo(0,0); remember(it);
   try{ const u=new URL(location.href); u.search="?sn="+encodeURIComponent(it.sn); history.replaceState(null,"",u); }catch(e){}
 }
@@ -691,7 +699,7 @@ $("photo").onchange=async e=>{ const f=e.target.files&&e.target.files[0]; if(!f)
 // ---------- events ----------
 $("foldersBtn").onclick=showFolders;
 let st; $("q").addEventListener("input",()=>{ clearTimeout(st); st=setTimeout(runSearch,120); });
-for(const id of ["fColor","fRating","fStatus"]) $(id).addEventListener("change",runSearch);
+for(const id of ["fItem","fColor","fRating","fStatus"]) $(id).addEventListener("change",runSearch);
 $("selAll").onclick=()=>{ for(const it of lastHits) selected.add(it.id); runSearch(); };
 $("selClear").onclick=()=>{ selected.clear(); runSearch(); };
 $("selAdd").onclick=()=>{ const items=[...selected].map(id=>itemById(id)).filter(Boolean); if(items.length) openPicker(items); };
