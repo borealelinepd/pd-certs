@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Boreal PD Equipment Certs</title>
+<meta name="theme-color" content="#16324a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PD Certs">
+<style>
+/* Layout: one column, phone first. Header band, search + scan, then list or item card. */
+:root{
+  --bg:#eef1f4; --panel:#ffffff; --fg:#17202a; --muted:#5b6774; --line:#d2d8de;
+  --band:#16324a; --band-fg:#ffffff; --accent:#1f5f8b; --accent-fg:#ffffff;
+  --ok:#1d7a46; --ok-bg:#e2f3e9; --warn:#9a5b00; --warn-bg:#fdf0dc; --bad:#b3261e; --bad-bg:#fbe5e3; --na:#5b6774; --na-bg:#e9edf1;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Consolas,"Roboto Mono",monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#11161b; --panel:#1a2128; --fg:#e5e9ed; --muted:#9aa6b1; --line:#2e3842;
+  --band:#0e2233; --accent:#5ea6d6; --accent-fg:#0b1a26;
+  --ok:#6fd39b; --ok-bg:#16301f; --warn:#f3b45c; --warn-bg:#33270f; --bad:#ff8a80; --bad-bg:#3a1a18; --na:#9aa6b1; --na-bg:#232b33;
+  color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.4;
+  padding-bottom:env(safe-area-inset-bottom,0px)}
+[hidden]{display:none!important}
+header{background:var(--band);color:var(--band-fg);padding:calc(env(safe-area-inset-top,0px) + 12px) max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));
+  display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+header svg{height:34px;width:auto;flex:0 0 auto}
+header .t{display:flex;flex-direction:column;min-width:0;flex:1}
+header b{font-size:1.02rem;font-weight:650;letter-spacing:.01em}
+header small{opacity:.8;font-size:.78rem}
+.chip{font-size:.75rem;font-weight:600;border-radius:999px;padding:4px 10px;background:rgba(255,255,255,.14);white-space:nowrap}
+.chip.off{background:#b3261e}
+main{max-width:640px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
+.find{display:flex;gap:10px}
+.find input{flex:1;min-width:0;font:inherit;font-size:1.05rem;padding:13px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--fg)}
+button,.btn{font:inherit;font-weight:600;border-radius:10px;padding:12px 16px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px}
+button.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+button:disabled{opacity:.5}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.scan{flex:0 0 auto}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:.92rem;display:flex;flex-direction:column;gap:8px}
+.note.warn{border-color:var(--warn);background:var(--warn-bg)}
+.note.good{border-color:var(--ok);background:var(--ok-bg)}
+.note .row{display:flex;gap:8px;flex-wrap:wrap}
+.muted{color:var(--muted)}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.list button{width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;padding:12px 14px;min-height:0;font-weight:400}
+.list button:last-child{border-bottom:0}
+.sn{font-family:var(--mono);font-weight:700;font-size:1rem}
+.nm{grid-column:1;color:var(--muted);font-size:.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{font-size:.75rem;font-weight:700;border-radius:999px;padding:3px 9px;align-self:center;grid-row:1/3;grid-column:2;white-space:nowrap}
+.p-ok{color:var(--ok);background:var(--ok-bg)} .p-warn{color:var(--warn);background:var(--warn-bg)} .p-bad{color:var(--bad);background:var(--bad-bg)} .p-na{color:var(--na);background:var(--na-bg)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.card h2{margin:0;font-family:var(--mono);font-size:1.6rem;letter-spacing:.01em}
+.card .name{font-size:1.05rem;font-weight:600;margin-top:-6px}
+.status{display:flex;align-items:center;gap:10px;border-radius:10px;padding:12px 14px;font-weight:700}
+.status small{font-weight:500;opacity:.9}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0}
+dt{color:var(--muted)} dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.pdf{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px}
+.pdf .fn{font-size:.85rem;color:var(--muted);word-break:break-word}
+.pdf .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pdf .acts .wide{grid-column:1/3}
+.badge{font-size:.8rem;font-weight:700}
+.back{align-self:flex-start;min-height:40px;padding:8px 12px}
+.sheet{position:fixed;inset:0;background:#000;z-index:20;display:flex;flex-direction:column}
+.sheet video{flex:1;width:100%;object-fit:cover;min-height:0}
+.sheet .bar{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:14px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:#0b0f13;color:#fff}
+.frame{position:absolute;left:50%;top:42%;width:min(68vw,320px);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid rgba(255,255,255,.9);border-radius:16px;box-shadow:0 0 0 100vmax rgba(0,0,0,.35);pointer-events:none}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:.9rem;font-weight:600;z-index:30;max-width:calc(100% - 32px);text-align:center}
+.foot{font-size:.8rem;color:var(--muted);text-align:center}
+.bar2{display:flex;gap:10px}
+.bar2 button{flex:1}
+.fhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fhead h2{margin:0;font-size:1.25rem}
+.summary{display:flex;gap:6px;flex-wrap:wrap}
+.acts2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.inline{display:flex;gap:8px}
+.inline input{flex:1;min-width:0;font:inherit;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.rowx{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-bottom:1px solid var(--line)}
+.rowx:last-child{border-bottom:0}
+.rowx>button:first-child{border:0;border-radius:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;padding:12px 14px;min-height:0;font-weight:400;background:transparent}
+.rowx .x{border:0;background:transparent;color:var(--muted);min-height:44px;min-width:44px;padding:0 12px;font-size:1.2rem}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips span{font-size:.78rem;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--muted)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:25;display:flex;align-items:flex-end;justify-content:center}
+.modal .box{background:var(--panel);width:100%;max-width:640px;border-radius:16px 16px 0 0;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:10px;max-height:80vh;overflow:auto}
+.modal h3{margin:0;font-size:1.05rem}
+.opt{display:flex;justify-content:space-between;text-align:left;font-weight:500}
+.opt.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
+@media (prefers-reduced-motion:no-preference){.card,.list{animation:in .15s ease-out}@keyframes in{from{opacity:.4;transform:translateY(4px)}}}
+</style>
+</head>
+<body>
+<header>
+  <svg viewBox="0 0 552 416" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M373.50 353.75 369.50 355.25 367.25 357.75 365.50 362.50 365.50 372.00 367.25 376.75 369.75 379.50 373.00 380.75 377.75 380.75 382.25 378.75 384.75 375.00 384.75 373.25 385.75 371.75 385.75 362.75 384.75 361.25 384.75 359.50 382.50 356.25 379.25 354.25ZM240.50 353.75 236.50 355.00 233.00 358.50 231.75 362.75 231.75 371.50 233.25 375.75 235.75 378.75 239.75 380.75 243.75 380.75 248.00 378.50 250.75 375.00 251.00 372.50 251.75 371.50 251.75 363.25 249.50 358.00 247.50 356.00 244.50 354.25ZM400.25 346.25 400.75 345.75 411.50 345.75 412.25 346.50 413.00 349.50 413.75 350.25 414.00 353.00 415.00 354.75 415.00 356.50 416.25 359.50 416.00 360.25 417.75 364.50 418.00 367.25 419.00 368.50 419.50 371.75 420.50 374.00 421.50 372.50 421.25 371.25 422.75 368.00 422.75 366.25 423.50 365.00 423.75 362.25 424.75 360.75 425.75 355.00 426.75 353.50 427.75 347.50 429.25 345.75 439.00 345.75 439.75 346.50 440.25 350.50 441.00 351.50 442.25 356.50 442.00 357.25 443.00 358.75 443.00 360.75 445.00 366.25 446.00 372.50 447.25 374.50 451.75 357.50 452.75 356.25 452.75 354.25 454.75 349.25 455.00 346.50 455.75 345.75 466.50 345.75 467.00 347.25 466.25 348.25 465.75 351.00 463.00 358.00 463.00 359.75 461.00 364.50 460.00 369.00 459.00 370.50 459.00 372.25 457.00 377.25 453.75 388.50 453.00 389.00 441.75 389.00 441.00 388.50 440.75 386.25 440.00 385.25 439.75 382.00 438.75 380.25 437.75 375.25 436.75 373.50 435.75 367.25 435.00 366.25 434.25 363.25 434.50 362.25 433.75 360.75 433.25 360.75 432.00 366.50 431.00 368.25 430.00 374.50 429.25 375.50 426.00 388.25 425.00 389.00 414.00 388.75 412.75 387.50 411.75 382.25 411.00 381.25 407.75 369.75 405.00 362.75 404.50 359.25 403.75 358.50 402.50 353.25 401.75 352.50ZM97.25 345.75 108.50 345.75 109.00 346.25 109.00 374.00 111.25 379.00 114.25 380.75 118.50 380.75 119.50 380.00 121.25 379.75 124.50 376.50 125.00 373.25 125.75 372.00 125.75 346.25 126.25 345.75 136.75 345.75 137.50 346.25 137.75 387.50 137.00 388.75 126.50 389.00 125.75 388.25 125.75 383.00 121.75 387.25 119.00 388.75 116.25 389.50 115.50 389.25 114.50 390.00 109.75 390.00 108.25 389.25 107.50 389.50 104.75 388.75 99.50 384.25 97.75 381.50 96.50 376.25 96.50 346.50ZM507.25 347.50 511.00 352.00 512.50 356.50 512.25 388.25 511.25 389.00 501.50 389.00 500.75 388.25 500.75 361.50 499.75 360.00 499.75 358.00 497.50 355.25 495.50 354.25 492.50 353.75 489.50 354.25 487.75 355.25 485.25 357.75 484.50 359.50 484.50 362.25 484.00 363.00 483.75 388.50 472.50 388.75 472.00 388.25 472.00 346.25 472.75 345.75 483.00 345.75 483.50 346.25 483.00 347.25 483.25 350.75 487.50 347.00 492.25 345.00 495.50 345.00 496.75 344.50 501.75 345.00 503.00 345.75 504.25 345.75ZM367.25 345.75 373.25 344.50 378.50 344.50 384.50 346.00 389.75 349.00 393.00 352.25 396.00 357.75 397.25 362.25 397.50 371.25 396.75 373.25 397.00 374.25 393.00 382.50 389.50 386.00 384.25 389.00 379.75 389.25 378.25 390.00 372.25 390.00 371.00 389.25 369.50 389.50 366.50 388.75 361.50 385.75 358.00 382.25 354.75 376.75 354.50 374.25 353.75 373.50 353.75 371.00 353.00 369.75 353.00 365.25 353.75 364.50 353.75 361.75 354.50 360.75 354.75 358.50 357.50 353.50 362.25 348.75ZM255.75 348.00 260.75 353.50 263.00 358.00 264.25 363.50 264.25 371.25 263.50 372.75 263.75 374.25 260.00 382.25 254.50 387.50 251.50 389.00 248.25 389.50 247.75 390.00 241.75 390.00 239.00 389.25 234.50 386.75 232.25 384.00 231.75 384.25 231.75 403.25 231.25 403.75 220.00 403.75 219.25 402.75 219.25 346.50 220.00 345.75 231.00 345.75 231.50 346.25 231.00 347.25 231.50 348.25 231.25 350.25 232.50 350.00 235.50 347.00 238.00 345.75 242.75 344.50 249.25 345.00ZM145.75 346.50 146.50 345.75 157.00 345.75 157.75 346.25 157.75 350.50 158.50 350.75 161.75 347.25 164.50 345.75 171.25 344.50 172.25 345.00 175.25 345.00 177.75 346.00 181.25 348.25 183.50 351.00 188.50 346.75 192.75 345.00 196.25 344.50 201.50 345.00 205.75 347.00 209.25 350.25 211.75 355.50 211.75 388.00 210.50 389.00 200.50 389.00 199.50 388.50 199.75 363.00 199.00 362.00 199.25 359.50 198.00 356.50 195.50 354.25 191.25 354.00 188.50 355.00 185.00 359.25 185.00 388.25 184.00 389.00 173.75 388.75 173.00 388.00 172.75 359.25 171.25 356.50 168.50 354.25 165.50 353.75 161.75 355.00 160.25 356.50 158.25 360.25 158.25 388.25 157.25 389.00 146.25 388.75 145.75 388.00ZM308.50 341.00 308.25 377.50 309.00 378.25 319.50 378.25 320.25 377.75 323.25 377.75 327.75 375.50 331.75 371.50 333.75 366.75 334.50 355.50 331.75 347.50 328.25 344.00 324.75 342.00 320.00 340.75ZM58.00 340.50 58.00 357.50 70.00 357.50 74.25 356.00 76.75 353.50 77.75 351.75 77.75 345.75 74.50 341.75 72.00 340.75ZM296.00 330.25 323.50 330.25 324.25 330.75 327.25 330.75 328.75 331.75 329.50 331.50 332.00 332.75 333.25 332.75 336.50 334.75 342.00 340.25 345.75 348.00 347.50 355.50 347.00 367.00 346.00 368.50 346.00 370.25 345.00 371.75 345.00 373.00 342.00 378.25 336.25 384.00 329.25 387.50 324.50 388.00 323.25 389.00 296.50 389.00 295.50 388.25 295.25 331.25ZM82.50 332.75 88.00 337.50 90.00 341.50 90.00 343.50 91.00 344.75 91.00 351.50 90.00 353.00 90.00 354.75 87.75 360.00 84.25 363.75 80.75 366.00 79.50 366.00 78.50 366.75 73.25 367.25 72.25 368.00 57.75 368.25 57.50 388.50 56.50 389.00 45.75 388.75 45.25 388.25 45.25 331.00 46.00 330.25 73.50 330.25ZM1.00 305.25 1.00 415.75 551.75 415.75 551.75 305.00ZM162.00 243.25 162.00 252.50 162.75 253.00 186.50 253.00 187.00 252.50 187.25 243.50 186.75 242.50 162.50 242.50ZM301.50 243.25 302.75 239.50 305.25 236.75 308.50 235.25 312.50 235.00 316.25 236.25 319.00 238.75 320.00 240.50 320.75 244.25 320.25 244.75 301.75 244.75ZM219.50 227.00 219.00 227.50 218.75 271.00 219.25 271.75 230.50 271.75 231.00 271.00 230.75 227.25ZM305.25 226.50 300.50 228.25 296.50 231.00 294.25 233.25 291.00 238.50 289.00 245.25 289.00 254.75 290.25 259.25 293.25 264.75 296.50 268.00 301.00 270.75 307.00 272.50 310.25 272.75 317.25 272.50 320.75 271.50 325.00 269.50 328.50 266.50 331.50 262.25 332.50 259.50 332.00 258.75 321.25 258.75 320.00 260.75 317.00 263.00 312.25 264.00 309.75 263.75 306.50 262.75 303.00 259.75 301.75 257.50 301.00 253.00 302.00 252.25 332.25 252.50 333.00 251.00 332.75 244.50 331.75 239.75 329.75 235.50 327.50 232.25 322.25 228.25 315.25 226.00 308.00 226.00ZM277.50 229.00 274.25 227.00 270.25 226.00 263.25 226.00 257.75 228.00 253.25 232.25 252.75 231.75 252.75 227.50 252.00 227.00 241.75 227.00 241.00 227.50 241.25 271.75 252.50 271.75 253.00 271.25 253.00 245.00 253.75 241.50 255.00 239.00 256.50 237.50 259.25 236.00 264.75 236.00 266.75 237.00 268.75 239.00 270.00 242.25 270.00 271.25 270.50 271.75 282.50 271.50 282.25 237.50 280.50 232.25ZM154.75 211.00 108.75 211.00 108.25 211.50 108.50 271.50 155.50 271.50 155.75 261.50 155.25 260.50 122.25 260.50 121.50 259.75 121.50 246.25 122.25 245.75 151.50 245.75 151.75 245.25 151.50 235.00 122.25 235.00 121.75 234.50 121.75 222.25 122.25 221.75 154.50 221.75 155.00 221.00ZM219.00 210.50 218.75 219.00 219.25 220.50 230.50 220.50 231.25 220.00 231.25 210.75 230.75 210.25ZM197.25 210.00 196.75 210.50 196.75 271.25 197.25 271.75 208.50 271.75 209.00 271.25 209.00 210.25ZM85.50 205.00 53.25 205.25 53.00 287.25 54.00 288.50 54.75 288.50 63.50 279.75 86.00 255.75 86.00 205.50ZM7.00 205.25 7.00 256.50 37.50 288.25 38.50 288.75 39.25 288.50 40.00 287.25 40.00 205.75 39.50 205.00ZM33.75 101.50 46.00 101.50 48.25 102.00 50.25 103.00 53.25 105.75 55.00 109.25 55.00 144.50 54.00 146.75 51.75 149.25 48.00 151.25 45.00 151.75 35.00 151.75 32.75 149.50 32.75 102.25ZM426.50 50.50 427.25 51.25 427.25 55.00 428.00 57.25 428.00 61.00 428.75 63.25 429.25 71.25 430.00 73.50 430.00 77.00 430.75 79.50 431.25 87.50 432.00 89.75 432.00 93.00 435.25 117.75 434.50 119.00 421.00 119.25 418.25 118.75 417.75 117.00 418.75 112.00 418.75 108.50 420.00 100.75 420.00 97.50 420.75 95.25 421.75 82.25 422.75 78.25 425.75 51.25ZM34.25 29.50 48.00 29.75 51.50 31.50 54.25 35.00 55.00 37.25 55.00 67.50 53.75 70.50 49.50 74.00 47.75 74.50 34.00 74.75 32.75 74.00 32.50 32.50 33.00 30.25ZM237.00 28.50 251.25 28.75 255.00 30.50 257.25 32.75 258.50 35.50 259.00 38.50 258.75 74.75 258.00 78.00 256.25 80.75 253.50 83.00 250.50 84.25 236.75 84.25 236.00 83.50 236.00 29.50ZM144.75 28.00 151.00 28.25 154.50 29.75 157.00 32.50 157.75 34.25 158.50 40.25 158.25 142.50 157.75 146.50 156.25 149.25 153.50 151.75 149.75 153.00 144.00 153.00 140.25 151.75 136.75 148.50 135.50 144.50 135.50 36.75 137.00 32.25 139.00 30.00 141.25 28.75ZM486.00 2.00 484.00 3.50 483.00 5.75 482.75 144.50 483.25 175.75 484.50 177.50 486.75 178.75 544.75 178.75 546.75 177.50 547.75 175.25 547.75 153.75 547.25 150.75 545.75 149.25 543.75 148.75 515.25 148.75 514.00 147.50 514.25 5.50 513.00 3.25 511.00 2.00ZM408.00 2.00 406.25 3.25 405.25 6.75 404.75 13.50 404.00 15.75 402.75 27.25 402.00 29.25 400.75 40.75 400.00 42.75 400.00 45.75 398.00 56.25 395.00 80.00 394.25 82.00 391.75 102.00 391.00 104.00 389.75 115.50 389.00 117.50 387.75 129.00 385.00 144.50 384.00 154.50 382.50 161.50 382.00 167.75 381.25 169.75 380.75 176.75 383.75 178.75 407.25 178.75 409.50 177.75 410.75 175.50 410.75 171.75 411.50 169.25 412.75 155.25 414.25 147.00 415.00 146.50 438.50 146.50 439.75 152.25 442.25 175.75 443.75 178.00 445.75 178.75 469.50 178.75 472.50 177.50 473.25 176.00 472.75 170.25 472.00 168.00 469.50 148.75 468.75 146.50 468.75 143.75 468.00 142.00 467.50 135.50 466.75 133.25 466.75 130.50 466.00 128.50 465.50 122.00 464.75 120.00 461.50 95.75 460.75 93.75 459.75 83.75 459.00 81.75 456.50 62.75 455.00 56.00 454.50 49.50 453.00 42.75 452.50 36.25 451.75 34.50 451.75 31.50 451.00 29.50 450.50 23.50 449.75 21.25 449.75 18.75 447.25 4.50 446.00 3.00 443.75 2.00ZM307.75 2.00 306.25 3.00 305.25 4.50 305.25 175.75 306.75 177.75 308.50 178.75 369.25 178.50 371.25 176.50 371.25 151.25 370.25 149.75 368.25 149.00 337.50 148.75 336.75 147.75 337.00 104.50 364.25 104.00 366.25 103.25 367.50 101.50 367.50 77.50 365.75 75.25 363.25 74.75 338.00 74.75 336.75 73.50 336.75 33.25 337.50 32.50 367.50 32.25 370.00 31.75 371.25 30.00 371.00 4.00 369.25 2.00ZM207.50 2.00 205.00 4.00 204.50 5.50 205.00 14.25 204.75 176.50 205.25 177.50 207.00 178.75 234.25 178.75 236.50 176.75 236.00 110.50 237.00 109.75 242.00 109.75 242.75 110.25 251.25 141.50 252.75 145.50 253.25 148.75 254.00 150.00 254.00 151.50 256.00 157.25 257.25 163.25 258.00 164.50 259.00 170.00 261.25 176.75 263.75 178.75 290.50 178.75 292.50 177.25 292.75 174.50 290.00 166.25 288.75 160.25 288.00 159.00 287.50 155.75 286.75 154.50 277.75 122.00 277.75 120.50 273.75 107.50 273.75 106.00 279.75 102.00 285.75 95.25 287.75 91.00 289.50 85.25 290.75 70.50 290.75 37.25 289.50 25.75 287.75 20.50 284.75 15.00 280.50 10.00 273.25 5.25 265.25 2.50 262.00 2.00ZM2.75 2.00 0.50 4.50 0.00 12.50 0.50 56.50 0.00 176.00 1.50 178.00 3.25 178.75 55.00 178.75 63.50 177.50 69.50 175.50 77.00 170.75 82.75 164.25 86.75 155.00 88.00 147.00 88.00 110.00 86.75 104.50 85.50 101.50 82.25 96.50 79.00 93.25 70.75 88.25 71.50 87.25 79.25 82.75 82.50 79.50 85.50 73.75 86.75 69.00 86.75 29.50 84.50 21.00 80.75 14.25 75.50 8.75 68.00 4.25 62.25 2.50 59.25 2.00ZM137.75 0.00 137.25 0.50 134.50 0.50 126.50 2.00 121.25 4.00 116.00 7.25 112.00 10.75 108.00 16.00 105.00 22.50 104.00 26.25 104.00 28.50 103.25 30.75 103.25 150.25 105.00 158.00 109.00 166.25 114.75 172.75 120.25 176.50 128.25 179.50 136.50 180.75 157.50 180.75 167.75 178.75 173.00 176.50 180.00 171.75 184.75 166.25 186.50 163.25 189.50 155.00 190.50 146.50 190.50 33.00 190.00 28.25 188.75 22.50 184.75 14.25 178.25 7.25 173.00 4.00 165.25 1.25 157.25 0.50 156.75 0.00Z"/></svg>
+  <div class="t"><b>PD Equipment Certs</b><small id="syncLine">Starting…</small></div>
+  <span class="chip" id="net">Online</span>
+</header>
+
+<main>
+  <div class="find">
+    <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="Search S/N or item" aria-label="Search by serial number or item name">
+    <button class="primary scan" id="scanBtn" type="button" aria-label="Scan a label">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>Scan
+    </button>
+  </div>
+
+  <div class="bar2"><button id="foldersBtn" type="button">Folders</button></div>
+  <div class="note good" id="readyNote" hidden></div>
+  <div class="note warn" id="waitNote" hidden></div>
+  <div class="note" id="setupNote" hidden>
+    <div><b>Keep the item list on this phone?</b> Then search and scanning work with no signal. It downloads the list now and refreshes it when you have signal.</div>
+    <div class="row"><button class="primary" id="keepList" type="button">Keep list on this phone</button></div>
+  </div>
+
+  <section id="results" class="list" aria-label="Search results" hidden></section>
+  <p id="emptyMsg" class="muted" hidden></p>
+
+  <section id="item" hidden></section>
+  <section id="folders" hidden></section>
+  <section id="folder" hidden></section>
+
+  <p class="foot" id="foot"></p>
+</main>
+
+<div class="sheet" id="scanner" hidden>
+  <video id="video" playsinline muted></video>
+  <div class="frame"></div>
+  <div class="bar">
+    <span id="scanMsg">Point the camera at the QR code</span>
+    <button id="scanClose" type="button">Close</button>
+  </div>
+</div>
+<input id="photo" type="file" accept="image/*" capture="environment" hidden>
+<div class="modal" id="pick" hidden><div class="box" role="dialog" aria-label="Add to folder">
+  <h3 id="pickTitle">Add to folder</h3>
+  <div id="pickList" style="display:flex;flex-direction:column;gap:8px"></div>
+  <form class="inline" id="pickNew"><input id="pickName" placeholder="New folder, e.g. Pad 7-14 job" autocomplete="off"><button class="primary" type="submit">Add</button></form>
+  <button type="button" id="pickDone">Done</button>
+</div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+// ================== SETTINGS (edit these) ==================
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwtY8NOUGU8S1A9uiwFsaNFA-00dfA2mGYKGq49tQB1xtl7SR7td6Q1GvtT7M8M1Ph2/exec";   // the Web app URL from your Apps Script (ends in /exec)
+const APP_VERSION = "1.1";
+// ===========================================================
+
+(function(){
+const $=id=>document.getElementById(id);
+const LS={get(k,d){try{const v=localStorage.getItem("pdc:"+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+          set(k,v){try{localStorage.setItem("pdc:"+k,JSON.stringify(v))}catch(e){}}};
+const PDF_CACHE="pd-cert-pdfs";
+const LIST_MAX_AGE=30*60*1000;           // refresh the saved list at most every 30 minutes
+
+let data=LS.get("list",null);            // {syncedAt, items:[...]}
+let waiting=LS.get("waiting",[]);        // [{id, sn, name}]
+let current=null;                        // item on screen
+let syncing=false;
+
+// ---------- helpers ----------
+const norm=s=>String(s||"").trim().toUpperCase().replace(/\s+/g," ");
+const online=()=>navigator.onLine!==false;
+function toast(msg){const t=$("toast");t.textContent=msg;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,2600);}
+function fmtDate(s){ if(!s) return "—"; const d=new Date(s+"T12:00:00"); return isNaN(d)?s:d.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}); }
+function fmtSize(b){ if(!b) return ""; return b>1048576?(b/1048576).toFixed(1)+" MB":Math.max(1,Math.round(b/1024))+" KB"; }
+function ago(t){ const m=Math.round((Date.now()-t)/60000); if(m<1) return "just now"; if(m<60) return m+" min ago"; const h=Math.round(m/60); if(h<36) return h+" h ago"; return Math.round(h/24)+" days ago"; }
+function statusOf(it){
+  const s=(it.status||"").toLowerCase(); let days=null;
+  if(it.due){ days=Math.round((new Date(it.due+"T12:00:00")-new Date())/86400000); }
+  if(s.includes("overdue")||(days!=null&&days<0)) return {cls:"bad",label:"Overdue",sub:days!=null?`Recert was due ${fmtDate(it.due)}`:""};
+  if(s.includes("due")||(days!=null&&days<=30)) return {cls:"warn",label:"Due soon",sub:days!=null?`Recert due in ${days} day${days===1?"":"s"}`:""};
+  if(s.includes("current")||days!=null) return {cls:"ok",label:"Current",sub:days!=null?`Recert due ${fmtDate(it.due)}`:""};
+  return {cls:"na",label:it.status||"No cert date",sub:""};
+}
+
+// ---------- talking to Airtable (through the Apps Script, which keeps the key private) ----------
+async function api(params){
+  const qs=new URLSearchParams(params).toString();
+  let res; try{ res=await fetch(SCRIPT_URL+"?"+qs,{redirect:"follow"}); }catch(e){ const er=new Error("offline"); er.code="network"; throw er; }
+  if(!res.ok){ const er=new Error("http "+res.status); er.code="http"; throw er; }
+  const j=await res.json();
+  if(j&&j.error){ const er=new Error(j.error); er.code=j.error; throw er; }
+  return j;
+}
+const keyProblem=e=>e&&(e.code==="key_rejected"||String(e.code||"").startsWith("no_key"));
+async function syncList(force){
+  if(syncing||!online()) return;
+  if(!force && data && Date.now()-data.syncedAt<LIST_MAX_AGE) return;
+  syncing=true; $("syncLine").textContent="Updating list…";
+  try{
+    const j=await api({a:"list"});
+    const items=j.items||[];
+    items.sort((a,b)=>a.sn.localeCompare(b.sn,undefined,{numeric:true}));
+    data={syncedAt:Date.now(),items}; LS.set("list",data);
+    for(const f of folders) for(const id of f.items){ const x=items.find(i=>i.id===id); if(x) known[id]=x; } LS.set("known",known);
+    if(current){ const fresh=items.find(i=>i.id===current.id); if(fresh){ current=fresh; renderItem(); } }
+    runSearch();
+  }catch(e){ toast(keyProblem(e)?"The app's Airtable connection isn't working. Tell the office.":"Couldn't update the list. Using the saved copy."); }
+  finally{ syncing=false; updateLines(); }
+}
+async function fetchById(id){ const j=await api({a:"item",id}); return j.item||null; }
+async function fetchBySn(sn){ const j=await api({a:"item",sn:String(sn).trim()}); return j.item?[j.item]:[]; }
+
+// ---------- saved PDFs (Cache Storage) ----------
+const pdfKey=a=>"./_pdf/"+a.id;
+async function cachedPdf(a){ try{ const c=await caches.open(PDF_CACHE); const r=await c.match(pdfKey(a)); return r? await r.blob() : null; }catch(e){ return null; } }
+async function downloadPdf(it,a){             // returns Blob or throws
+  const j=await api({a:"pdf",id:it.id,att:a.id});
+  const bin=atob(j.b64), bytes=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+  const blob=new Blob([bytes],{type:"application/pdf"});
+  try{ const c=await caches.open(PDF_CACHE); await c.put(pdfKey(a), new Response(blob,{headers:{"Content-Type":"application/pdf"}})); }catch(e){}
+  return blob;
+}
+function openBlob(blob,filename,save){
+  const u=URL.createObjectURL(new Blob([blob],{type:"application/pdf"}));
+  const a=document.createElement("a"); a.href=u; if(save) a.download=filename; else a.target="_blank"; a.rel="noopener";
+  document.body.append(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(u);a.remove();},60000);
+}
+
+// ---------- waiting for signal ----------
+function addWaiting(it){ if(!waiting.some(w=>w.id===it.id)){ waiting.push({id:it.id,sn:it.sn,name:it.name}); LS.set("waiting",waiting); } updateLines(); }
+async function processWaiting(){
+  if(!online()||!waiting.length) return;
+  const done=[];
+  for(const w of [...waiting]){
+    try{ const it=await fetchById(w.id); let ok=!it.pdfs.length;
+      for(const a of it.pdfs){ try{ await downloadPdf(it,a); ok=true; }catch(e){} }
+      if(ok){ done.push(it); waiting=waiting.filter(x=>x.id!==w.id); LS.set("waiting",waiting); }
+    }catch(e){ if(!online()) break; }
+  }
+  if(done.length){
+    const n=$("readyNote"); n.hidden=false; n.textContent="";
+    const t=document.createElement("div"); t.innerHTML="<b></b>"; t.firstChild.textContent=`${done.length} cert${done.length>1?"s":""} you looked up without signal ${done.length>1?"are":"is"} ready:`; n.append(t);
+    const row=document.createElement("div"); row.className="row";
+    for(const it of done){ const b=document.createElement("button"); b.type="button"; b.textContent=it.sn; b.onclick=()=>showItem(it); row.append(b); }
+    const x=document.createElement("button"); x.type="button"; x.textContent="Dismiss"; x.onclick=()=>n.hidden=true; row.append(x);
+    n.append(row);
+  }
+  updateLines();
+}
+
+// ---------- finding items ----------
+function localFind(t){
+  if(!data) return null;
+  if(t.id) return data.items.find(i=>i.id===t.id)||null;
+  const k=norm(t.sn); return data.items.find(i=>norm(i.sn)===k)||null;
+}
+function parseCode(text){
+  const s=String(text||"").trim();
+  try{ const u=new URL(s);
+    const sn=u.searchParams.get("sn"); if(sn) return {sn};
+    const m=u.pathname.match(/rec[A-Za-z0-9]{14}/); if(m) return {id:m[0]};
+  }catch(e){}
+  const m=s.match(/rec[A-Za-z0-9]{14}/); if(m) return {id:m[0]};
+  return s? {sn:s} : null;
+}
+async function openTarget(t){
+  if(!t) return;
+  let it=localFind(t);
+  if(it){ showItem(it); return; }
+  if(!online()){ showMissing(t,true); return; }
+  showMessage("Looking it up…");
+  try{
+    if(t.id) it=await fetchById(t.id); else { const r=await fetchBySn(t.sn); it=r[0]||null; }
+  }catch(e){ it=null; if(keyProblem(e)){ showMessage("The app's Airtable connection isn't working. Tell the office."); return; } if(e.code==="network"){ showMissing(t,true); return; } }
+  if(it) showItem(it); else showMissing(t,false);
+}
+
+// ---------- views ----------
+function clearViews(){ for(const id of ["results","emptyMsg","item","folders","folder"]) $(id).hidden=true; }
+function showMessage(msg){ clearViews(); $("emptyMsg").textContent=msg; $("emptyMsg").hidden=false; }
+function showMissing(t,offline){
+  showMessage(offline
+    ? `${t.sn||"That item"} isn't in the list saved on this phone. Look it up again when you have signal.`
+    : `No item found for ${t.sn||"that code"}. Check the S/N on the label.`);
+}
+function runSearch(){
+  const q=norm($("q").value);
+  if(!q){ if(!current){ clearViews(); } return; }
+  current=null; clearViews();
+  if(!data){ showMessage(online()?"Searching needs the item list on this phone. Tap “Keep list on this phone” above.":"Searching needs the item list on this phone. Connect to download it."); return; }
+  const words=q.split(" ");
+  const hits=data.items.filter(i=>{ const h=norm(i.sn+" "+i.name); return words.every(w=>h.includes(w)); });
+  hits.sort((a,b)=>(norm(a.sn).startsWith(q)?0:1)-(norm(b.sn).startsWith(q)?0:1));
+  const box=$("results"); box.textContent="";
+  for(const it of hits.slice(0,60)){
+    const b=document.createElement("button"); b.type="button";
+    const sn=document.createElement("span"); sn.className="sn"; sn.textContent=it.sn;
+    const nm=document.createElement("span"); nm.className="nm"; nm.textContent=it.name;
+    const st=statusOf(it); const p=document.createElement("span"); p.className="pill p-"+st.cls; p.textContent=st.label;
+    b.append(sn,p,nm); b.onclick=()=>showItem(it); box.append(b);
+  }
+  if(hits.length){ box.hidden=false; if(hits.length>60){ $("emptyMsg").textContent=`Showing 60 of ${hits.length}. Type more to narrow it down.`; $("emptyMsg").hidden=false; } }
+  else showMessage("No items match.");
+}
+let backTo=null;
+function showItem(it,from){
+  backTo=from||($("q").value?{type:"results"}:null);
+  current=it; clearViews(); renderItem(); window.scrollTo(0,0); remember(it);
+  try{ const u=new URL(location.href); u.search="?sn="+encodeURIComponent(it.sn); history.replaceState(null,"",u); }catch(e){}
+}
+async function renderItem(){
+  const it=current; if(!it) return;
+  const box=$("item"); box.textContent=""; box.hidden=false;
+  const card=document.createElement("div"); card.className="card";
+  if(backTo){ const back=document.createElement("button"); back.type="button"; back.className="back";
+    if(backTo.type==="folder"){ const f=folders.find(x=>x.id===backTo.id); back.textContent="‹ Back to "+(f?f.name:"folder"); back.onclick=()=>{ current=null; f?showFolder(f.id):showFolders(); }; }
+    else { back.textContent="‹ Back to results"; back.onclick=()=>{ current=null; runSearch(); }; }
+    card.append(back); }
+  const h=document.createElement("h2"); h.textContent=it.sn||"(no S/N)";
+  const nm=document.createElement("div"); nm.className="name"; nm.textContent=it.name;
+  const st=statusOf(it); const s=document.createElement("div"); s.className="status p-"+st.cls;
+  const sl=document.createElement("span"); sl.textContent=st.label; const ss=document.createElement("small"); ss.textContent=st.sub; s.append(sl,ss);
+  const dl=document.createElement("dl");
+  for(const [k,v] of [["Rating",it.rating],["Color",it.color],["Certified",fmtDate(it.certDate)],["Recert due",fmtDate(it.due)]]){
+    if(!v) continue; const dt=document.createElement("dt"); dt.textContent=k; const dd=document.createElement("dd"); dd.textContent=v; dl.append(dt,dd); }
+  card.append(h,nm,s,dl);
+  const inF=folders.filter(f=>f.items.includes(it.id));
+  const fr=document.createElement("div"); fr.style.cssText="display:flex;flex-direction:column;gap:8px";
+  if(inF.length){ const ch=document.createElement("div"); ch.className="chips"; for(const f of inF){ const c=document.createElement("span"); c.textContent="📁 "+f.name; ch.append(c); } fr.append(ch); }
+  const addB=document.createElement("button"); addB.type="button"; addB.textContent=inF.length?"Change folders":"Add to folder"; addB.onclick=()=>openPicker(it); fr.append(addB);
+  card.append(fr);
+  if(!it.pdfs.length){ const p=document.createElement("div"); p.className="pdf muted"; p.textContent="No cert PDF is attached to this item yet."; card.append(p); }
+  for(const a of it.pdfs){
+    const wrap=document.createElement("div"); wrap.className="pdf";
+    const fn=document.createElement("div"); fn.className="fn"; fn.textContent=a.filename+(a.size?" · "+fmtSize(a.size):"");
+    const badge=document.createElement("div"); badge.className="badge"; badge.textContent="Checking…";
+    const acts=document.createElement("div"); acts.className="acts";
+    const bOpen=document.createElement("button"); bOpen.type="button"; bOpen.className="primary wide"; bOpen.textContent="Open cert";
+    const bSave=document.createElement("button"); bSave.type="button"; bSave.textContent="Save to phone";
+    const bKeep=document.createElement("button"); bKeep.type="button"; bKeep.textContent="Keep offline";
+    acts.append(bOpen,bSave,bKeep); wrap.append(fn,badge,acts); card.append(wrap);
+    const refresh=async()=>{ const have=await cachedPdf(a);
+      badge.textContent= have? "✓ Saved on this phone — opens without signal" : waiting.some(w=>w.id===it.id)? "Waiting for signal — it will download automatically" : online()? "Not saved on this phone" : "Not saved on this phone — needs signal";
+      badge.style.color= have? "var(--ok)" : "var(--muted)"; bKeep.textContent= have? "Remove from phone" : "Keep offline"; return have; };
+    refresh();
+    bOpen.onclick=async()=>{ const have=await cachedPdf(a); if(have){ openBlob(have,a.filename,false); return; }
+      if(!online()){ addWaiting(it); refresh(); toast("No signal. It will download when you're back in service."); return; }
+      bOpen.disabled=true; bOpen.textContent="Opening…";
+      try{ const blob=await downloadPdf(it,a); openBlob(blob,a.filename,false); }
+      catch(e){ toast(navigator.onLine===false?"Lost signal. It will download when you're back in service.":"Couldn't get the cert. Try again in a minute."); if(navigator.onLine===false){ addWaiting(it); } }
+      finally{ bOpen.disabled=false; bOpen.textContent="Open cert"; refresh(); } };
+    bSave.onclick=async()=>{ let blob=await cachedPdf(a);
+      if(!blob){ if(!online()){ addWaiting(it); refresh(); toast("No signal. It will download when you're back in service."); return; }
+        bSave.disabled=true; try{ blob=await downloadPdf(it,a); }catch(e){ bSave.disabled=false; toast("Couldn't get the cert. Try again in a minute."); return; } bSave.disabled=false; }
+      openBlob(blob,a.filename,true); refresh(); };
+    bKeep.onclick=async()=>{ const have=await cachedPdf(a);
+      if(have){ try{ const c=await caches.open(PDF_CACHE); await c.delete(pdfKey(a)); }catch(e){} refresh(); updateLines(); return; }
+      if(!online()){ addWaiting(it); refresh(); toast("No signal. It will download when you're back in service."); return; }
+      bKeep.disabled=true; bKeep.textContent="Saving…";
+      try{ await downloadPdf(it,a); toast("Saved. This cert now opens without signal."); }
+      catch(e){ toast("Couldn't save the cert. Try again in a minute."); }
+      finally{ bKeep.disabled=false; refresh(); updateLines(); } };
+  }
+  box.append(card);
+}
+
+// ---------- folders ----------
+let folders=LS.get("folders",[]);                 // [{id,name,items:[recId],created}]
+let known=LS.get("known",{});                     // recId -> item, so folder items show without the full list
+function remember(it){ if(it&&it.id){ known[it.id]=it; LS.set("known",known); } }
+function saveFolders(){ LS.set("folders",folders); updateFolderBtn(); }
+function updateFolderBtn(){ $("foldersBtn").textContent=folders.length?`📁 Folders (${folders.length})`:"📁 Folders"; }
+function itemById(id){ return (data&&data.items.find(i=>i.id===id)) || known[id] || null; }
+function folderItems(f){ return f.items.map(itemById).filter(Boolean).sort((a,b)=>a.sn.localeCompare(b.sn,undefined,{numeric:true})); }
+const cleanName=s=>String(s).replace(/[\\/:*?"<>|]+/g,"-").replace(/\s+/g," ").trim().slice(0,120)||"file";
+function summaryEl(items){
+  const c={ok:0,warn:0,bad:0,na:0}; items.forEach(i=>c[statusOf(i).cls]++);
+  const box=document.createElement("div"); box.className="summary";
+  const add=(n,cls,label)=>{ if(!n) return; const p=document.createElement("span"); p.className="pill p-"+cls; p.style.gridRow="auto"; p.textContent=n+" "+label; box.append(p); };
+  add(c.bad,"bad","overdue"); add(c.warn,"warn","due soon"); add(c.ok,"ok","current"); add(c.na,"na","no cert date");
+  return box;
+}
+function newFolder(name){ const f={id:"f"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), name:name.trim(), items:[], created:Date.now()}; folders.push(f); saveFolders(); return f; }
+async function keepOffline(it){
+  for(const a of it.pdfs){ if(await cachedPdf(a)) continue;
+    if(!online()){ addWaiting(it); return; }
+    try{ await downloadPdf(it,a); }catch(e){ if(!online()) addWaiting(it); } }
+  updateLines();
+}
+function showFolders(){
+  current=null; clearViews(); const box=$("folders"); box.textContent=""; box.hidden=false;
+  const card=document.createElement("div"); card.className="card";
+  const hd=document.createElement("div"); hd.className="fhead"; const h=document.createElement("h2"); h.style.fontFamily="var(--sans)"; h.textContent="Folders"; hd.append(h); card.append(hd);
+  const form=document.createElement("form"); form.className="inline";
+  const inp=document.createElement("input"); inp.placeholder="New folder, e.g. Pad 7-14 job"; inp.autocomplete="off";
+  const b=document.createElement("button"); b.className="primary"; b.type="submit"; b.textContent="Create";
+  form.append(inp,b); form.onsubmit=e=>{ e.preventDefault(); if(!inp.value.trim()) return; const f=newFolder(inp.value); showFolder(f.id); };
+  card.append(form);
+  if(!folders.length){ const p=document.createElement("p"); p.className="muted"; p.style.margin="0"; p.textContent="Group certs by job, location or trailer. Open an item and tap “Add to folder”, then save or share the whole folder when a client asks for certs."; card.append(p); }
+  else { const list=document.createElement("div"); list.className="list";
+    for(const f of [...folders].sort((a,b)=>b.created-a.created)){
+      const items=folderItems(f); const row=document.createElement("button"); row.type="button";
+      const n=document.createElement("span"); n.className="sn"; n.style.fontFamily="var(--sans)"; n.textContent="📁 "+f.name;
+      const c=document.createElement("span"); c.className="pill p-na"; c.textContent=items.length+" item"+(items.length===1?"":"s");
+      const sm=summaryEl(items); sm.classList.add("nm"); sm.style.whiteSpace="normal";
+      row.append(n,c,sm); row.onclick=()=>showFolder(f.id); list.append(row); }
+    card.append(list); }
+  box.append(card); window.scrollTo(0,0);
+}
+function showFolder(id){
+  const f=folders.find(x=>x.id===id); if(!f){ showFolders(); return; }
+  current=null; clearViews(); const box=$("folder"); box.textContent=""; box.hidden=false;
+  const items=folderItems(f);
+  const card=document.createElement("div"); card.className="card";
+  const back=document.createElement("button"); back.type="button"; back.className="back"; back.textContent="‹ All folders"; back.onclick=showFolders;
+  const hd=document.createElement("div"); hd.className="fhead"; const h=document.createElement("h2"); h.style.fontFamily="var(--sans)"; h.textContent="📁 "+f.name; hd.append(h);
+  card.append(back,hd,summaryEl(items));
+  const acts=document.createElement("div"); acts.className="acts2";
+  const bShare=document.createElement("button"); bShare.type="button"; bShare.className="primary"; bShare.textContent="Share certs";
+  const bZip=document.createElement("button"); bZip.type="button"; bZip.textContent="Save as ZIP";
+  bShare.disabled=bZip.disabled=!items.length;
+  bShare.onclick=()=>shareFolder(f,bShare); bZip.onclick=()=>zipFolder(f,bZip);
+  acts.append(bShare,bZip); card.append(acts);
+  if(!items.length){ const p=document.createElement("p"); p.className="muted"; p.style.margin="0"; p.textContent="No items yet. Search or scan an item, then tap “Add to folder”."; card.append(p); }
+  else { const list=document.createElement("div"); list.className="list";
+    for(const it of items){
+      const row=document.createElement("div"); row.className="rowx";
+      const b=document.createElement("button"); b.type="button";
+      const sn=document.createElement("span"); sn.className="sn"; sn.textContent=it.sn;
+      const st=statusOf(it); const p=document.createElement("span"); p.className="pill p-"+st.cls; p.textContent=st.label;
+      const nm=document.createElement("span"); nm.className="nm"; nm.textContent=it.name;
+      b.append(sn,p,nm); b.onclick=()=>showItem(it,{type:"folder",id:f.id});
+      const x=document.createElement("button"); x.type="button"; x.className="x"; x.setAttribute("aria-label","Remove "+it.sn+" from folder"); x.textContent="✕";
+      x.onclick=()=>{ f.items=f.items.filter(i=>i!==it.id); saveFolders(); showFolder(f.id); toast("Removed "+it.sn); };
+      row.append(b,x); list.append(row); }
+    card.append(list); }
+  const tools=document.createElement("div"); tools.className="acts2";
+  const bRen=document.createElement("button"); bRen.type="button"; bRen.textContent="Rename";
+  const bDel=document.createElement("button"); bDel.type="button"; bDel.textContent="Delete folder";
+  bRen.onclick=()=>{ const form=document.createElement("form"); form.className="inline"; const inp=document.createElement("input"); inp.value=f.name;
+    const ok=document.createElement("button"); ok.className="primary"; ok.type="submit"; ok.textContent="Save";
+    form.append(inp,ok); form.onsubmit=e=>{ e.preventDefault(); if(inp.value.trim()){ f.name=inp.value.trim(); saveFolders(); } showFolder(f.id); };
+    tools.replaceWith(form); inp.focus(); inp.select(); };
+  let armed=false;
+  bDel.onclick=()=>{ if(!armed){ armed=true; bDel.textContent="Tap again to delete"; bDel.style.color="var(--bad)"; setTimeout(()=>{ armed=false; bDel.textContent="Delete folder"; bDel.style.color=""; },4000); return; }
+    folders=folders.filter(x=>x.id!==f.id); saveFolders(); showFolders(); toast("Folder deleted. The certs stay saved on this phone."); };
+  tools.append(bRen,bDel); card.append(tools);
+  box.append(card); window.scrollTo(0,0);
+}
+function openPicker(it){
+  const draw=()=>{ const list=$("pickList"); list.textContent="";
+    $("pickTitle").textContent="Add "+it.sn+" to folder";
+    if(!folders.length){ const p=document.createElement("p"); p.className="muted"; p.style.margin="0"; p.textContent="No folders yet. Name one below."; list.append(p); }
+    for(const f of folders){ const on=f.items.includes(it.id);
+      const b=document.createElement("button"); b.type="button"; b.className="opt"+(on?" on":"");
+      const l=document.createElement("span"); l.textContent="📁 "+f.name; const r=document.createElement("span"); r.textContent=on?"✓ Added":"Add";
+      b.append(l,r); b.onclick=()=>{ if(on) f.items=f.items.filter(x=>x!==it.id); else { f.items.push(it.id); remember(it); keepOffline(it); } saveFolders(); draw(); };
+      list.append(b); } };
+  $("pickNew").onsubmit=e=>{ e.preventDefault(); const v=$("pickName").value.trim(); if(!v) return; const f=newFolder(v); f.items.push(it.id); remember(it); saveFolders(); keepOffline(it); $("pickName").value=""; draw(); };
+  $("pickDone").onclick=()=>{ $("pick").hidden=true; if(current) renderItem(); };
+  $("pick").onclick=e=>{ if(e.target===$("pick")) $("pickDone").click(); };
+  draw(); $("pick").hidden=false;
+}
+async function folderFiles(f,btn,label){
+  const items=folderItems(f), files=[], missing=[], used=new Set();
+  let i=0;
+  for(const it of items){ i++; if(btn) btn.textContent=`${label} ${i}/${items.length}…`;
+    if(!it.pdfs.length){ missing.push(it.sn+" (no cert attached)"); continue; }
+    for(const a of it.pdfs){
+      let blob=await cachedPdf(a);
+      if(!blob && online()){ try{ blob=await downloadPdf(it,a); }catch(e){} }
+      if(!blob){ missing.push(it.sn); if(!online()) addWaiting(it); continue; }
+      let name=cleanName(a.filename||it.sn+".pdf"); if(!/\.pdf$/i.test(name)) name+=".pdf";
+      if(!name.toUpperCase().includes(norm(it.sn))) name=cleanName(it.sn)+" - "+name;
+      let n=name, k=2; while(used.has(n.toLowerCase())){ n=name.replace(/\.pdf$/i,` (${k++}).pdf`); } used.add(n.toLowerCase());
+      files.push({name:n, blob});
+    } }
+  return {items, files, missing};
+}
+function csvFor(items){
+  const q=v=>'"'+String(v||"").replace(/"/g,'""')+'"';
+  const rows=[["S/N","Item","Rating","Certified","Recert due","Status"].map(q).join(",")];
+  for(const it of items) rows.push([it.sn,it.name,it.rating,it.certDate,it.due,statusOf(it).label].map(q).join(","));
+  return "\ufeff"+rows.join("\r\n")+"\r\n";
+}
+const CRC=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
+function crc32(u8){ let c=0xFFFFFFFF; for(let i=0;i<u8.length;i++) c=CRC[(c^u8[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function makeZip(files){                         // [{name, data:Uint8Array}] -> Blob (stored, no compression; PDFs are already compressed)
+  const enc=new TextEncoder(), parts=[], central=[]; let offset=0;
+  const d=new Date(), tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1), dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+  for(const f of files){
+    const nm=enc.encode(f.name), crc=crc32(f.data), sz=f.data.length;
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(6,0x0800,true); h.setUint16(8,0,true);
+    h.setUint16(10,tm,true); h.setUint16(12,dt,true); h.setUint32(14,crc,true); h.setUint32(18,sz,true); h.setUint32(22,sz,true); h.setUint16(26,nm.length,true); h.setUint16(28,0,true);
+    parts.push(h.buffer,nm,f.data);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true); c.setUint16(8,0x0800,true); c.setUint16(10,0,true);
+    c.setUint16(12,tm,true); c.setUint16(14,dt,true); c.setUint32(16,crc,true); c.setUint32(20,sz,true); c.setUint32(24,sz,true); c.setUint16(28,nm.length,true);
+    c.setUint32(42,offset,true);
+    central.push(c.buffer,nm); offset+=30+nm.length+sz;
+  }
+  const csize=central.reduce((a,b)=>a+b.byteLength,0);
+  const e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true); e.setUint16(8,files.length,true); e.setUint16(10,files.length,true); e.setUint32(12,csize,true); e.setUint32(16,offset,true);
+  return new Blob([...parts,...central,e.buffer],{type:"application/zip"});
+}
+function saveBlob(blob,filename){ const u=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=u; a.download=filename; document.body.append(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(u);a.remove();},60000); }
+function missingNote(missing){ return missing.length? ` Missing: ${missing.join(", ")}${online()?"":" (no signal)"}.` : ""; }
+async function zipFolder(f,btn){
+  btn.disabled=true;
+  try{ const {items,files,missing}=await folderFiles(f,btn,"Preparing");
+    if(!files.length){ toast("None of the certs are on this phone yet."+missingNote(missing)); return; }
+    const base=cleanName(f.name), enc=new TextEncoder(); const list=[];
+    for(const x of files) list.push({name:base+"/"+x.name, data:new Uint8Array(await x.blob.arrayBuffer())});
+    list.push({name:base+"/Cert list.csv", data:enc.encode(csvFor(items))});
+    saveBlob(makeZip(list), base+" certs.zip");
+    toast(`Saved ${files.length} cert${files.length===1?"":"s"} as ${base} certs.zip.`+missingNote(missing));
+  }catch(e){ toast("Couldn't make the ZIP. Try again."); }
+  finally{ btn.disabled=false; btn.textContent="Save as ZIP"; }
+}
+async function shareFolder(f,btn){
+  btn.disabled=true;
+  try{ const {files,missing}=await folderFiles(f,btn,"Preparing");
+    if(!files.length){ toast("None of the certs are on this phone yet."+missingNote(missing)); return; }
+    const fl=files.map(x=>new File([x.blob],x.name,{type:"application/pdf"}));
+    if(navigator.canShare && navigator.canShare({files:fl})){
+      try{ await navigator.share({files:fl, title:f.name+" certs", text:`Certs for ${f.name} (${fl.length})`}); if(missing.length) toast("Shared."+missingNote(missing)); }
+      catch(e){ if(e&&e.name!=="AbortError") toast("Couldn't share. Try Save as ZIP instead."); }
+    } else { toast("This phone can't share several files at once, so the folder was saved as a ZIP instead."); btn.disabled=false; btn.textContent="Share certs"; await zipFolder(f,btn); return; }
+  }catch(e){ toast("Couldn't share. Try Save as ZIP instead."); }
+  finally{ btn.disabled=false; btn.textContent="Share certs"; }
+}
+
+// ---------- status lines ----------
+async function updateLines(){
+  const on=online(); const n=$("net"); n.textContent=on?"Online":"No signal"; n.classList.toggle("off",!on);
+  $("syncLine").textContent = syncing? "Updating list…" : data? `${data.items.length} items · list updated ${ago(data.syncedAt)}` : "Look up equipment certs";
+  $("setupNote").hidden = !!data || !on;
+  const w=$("waitNote");
+  if(waiting.length){ w.hidden=false; w.textContent=`Waiting for signal: ${waiting.map(x=>x.sn).join(", ")}. ${on?"Downloading…":"These certs download automatically when you're back in service."}`; }
+  else w.hidden=true;
+  let saved=0; try{ const c=await caches.open(PDF_CACHE); saved=(await c.keys()).length; }catch(e){}
+  $("foot").textContent=`v${APP_VERSION} · ${saved} cert PDF${saved===1?"":"s"} saved on this phone`;
+}
+
+// ---------- scanner ----------
+let stream=null, scanning=false, detector=null;
+async function getDecoder(){
+  if("BarcodeDetector" in window){ try{ const f=await BarcodeDetector.getSupportedFormats(); if(f.includes("qr_code")){ detector=new BarcodeDetector({formats:["qr_code"]}); return; } }catch(e){} }
+  if(!window.jsQR) await new Promise((ok,bad)=>{ const s=document.createElement("script"); s.src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"; s.onload=ok; s.onerror=bad; document.head.append(s); });
+}
+const cv=document.createElement("canvas"), cx=cv.getContext("2d",{willReadFrequently:true});
+async function decodeFrom(src,w,h){
+  if(detector){ const r=await detector.detect(src); return r[0]&&r[0].rawValue; }
+  const k=Math.min(1,800/Math.max(w,h)); cv.width=Math.round(w*k); cv.height=Math.round(h*k);
+  cx.drawImage(src,0,0,cv.width,cv.height); const im=cx.getImageData(0,0,cv.width,cv.height);
+  const r=window.jsQR(im.data,cv.width,cv.height,{inversionAttempts:"attemptBoth"}); return r&&r.data;
+}
+async function startScan(){
+  try{ await getDecoder(); }catch(e){ toast("The scanner needs signal the first time it's used. Search by S/N instead."); return; }
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ $("photo").click(); return; }
+  try{ stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false}); }
+  catch(e){ toast("Camera blocked. Allow camera access, or take a photo of the label instead."); $("photo").click(); return; }
+  const v=$("video"); v.srcObject=stream; $("scanner").hidden=false; await v.play().catch(()=>{});
+  scanning=true; $("scanMsg").textContent="Point the camera at the QR code";
+  const loop=async()=>{ if(!scanning) return;
+    if(v.readyState>=2){ try{ const t=await decodeFrom(v,v.videoWidth,v.videoHeight); if(t){ stopScan(); if(navigator.vibrate) navigator.vibrate(60); $("q").value=""; openTarget(parseCode(t)); return; } }catch(e){} }
+    setTimeout(loop,180); };
+  loop();
+}
+function stopScan(){ scanning=false; $("scanner").hidden=true; if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } }
+$("scanBtn").onclick=startScan; $("scanClose").onclick=stopScan;
+$("photo").onchange=async e=>{ const f=e.target.files&&e.target.files[0]; if(!f) return; e.target.value="";
+  try{ await getDecoder(); const img=await createImageBitmap(f); const t=await decodeFrom(img,img.width,img.height);
+    if(t){ $("q").value=""; openTarget(parseCode(t)); } else toast("No QR code found in that photo. Try again closer."); }
+  catch(err){ toast("Couldn't read that photo."); } };
+
+// ---------- events ----------
+$("foldersBtn").onclick=showFolders;
+let st; $("q").addEventListener("input",()=>{ clearTimeout(st); st=setTimeout(runSearch,120); });
+$("q").addEventListener("keydown",e=>{ if(e.key==="Enter"){ const hits=$("results").querySelectorAll("button"); if(hits.length===1) hits[0].click(); else if(!hits.length&&$("q").value.trim()) openTarget({sn:$("q").value.trim()}); } });
+$("keepList").onclick=async()=>{ $("keepList").disabled=true; try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){} await syncList(true); $("keepList").disabled=false; runSearch(); };
+window.addEventListener("online",()=>{ updateLines(); if(data) syncList(false).then(processWaiting); else processWaiting(); if(current) renderItem(); });
+window.addEventListener("offline",()=>{ updateLines(); if(current) renderItem(); });
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden && online() && data) syncList(false).then(processWaiting); });
+
+// ---------- start ----------
+if("serviceWorker" in navigator && location.protocol!=="file:"){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
+updateLines(); updateFolderBtn();
+const startSn=new URLSearchParams(location.search).get("sn");
+if(startSn) openTarget({sn:startSn});
+if(data && online()) syncList(false).then(processWaiting); else processWaiting();
+})();
+</script>
+</body>
+</html>
