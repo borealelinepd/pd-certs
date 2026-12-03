@@ -1,5 +1,5 @@
 // Keeps the app working without signal. Bump VERSION when any app file changes.
-const VERSION = "pd-certs-app-v1.5";
+const VERSION = "pd-certs-app-v1.6";
 const PDF_CACHE = "pd-cert-pdfs";
 const JSQR = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
