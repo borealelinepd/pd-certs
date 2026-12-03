@@ -182,7 +182,7 @@ dt{color:var(--muted)} dd{margin:0;font-weight:600;font-variant-numeric:tabular-
 <script>
 // ================== SETTINGS (edit these) ==================
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwtY8NOUGU8S1A9uiwFsaNFA-00dfA2mGYKGq49tQB1xtl7SR7td6Q1GvtT7M8M1Ph2/exec";   // the Web app URL from your Apps Script (ends in /exec)
-const APP_VERSION = "1.9";
+const APP_VERSION = "2.0";
 // ===========================================================
 
 (function(){
@@ -232,6 +232,7 @@ async function syncList(force){
     const items=j.items||[];
     items.sort((a,b)=>a.sn.localeCompare(b.sn,undefined,{numeric:true}));
     data={syncedAt:Date.now(),items}; LS.set("list",data);
+    removeOldCopies(items);
     for(const f of folders) for(const id of f.items){ const x=items.find(i=>i.id===id); if(x) known[id]=x; } LS.set("known",known);
     if(current){ const fresh=items.find(i=>i.id===current.id); if(fresh){ current=fresh; renderItem(); } }
     populateFilters(); runSearch();
@@ -242,6 +243,20 @@ async function fetchById(id){ const j=await api({a:"item",id}); return j.item||n
 async function fetchBySn(sn){ const j=await api({a:"item",sn:String(sn).trim()}); return j.item?[j.item]:[]; }
 
 // ---------- saved PDFs (Cache Storage) ----------
+// After a full list refresh, delete offline copies of certs that are no longer attached to any
+// item in Airtable (replaced or removed). They are never shown again, so they only take up space.
+async function removeOldCopies(items){
+  try{
+    if(!items||!items.length) return;
+    const live=new Set(); for(const it of items) for(const a of it.pdfs||[]) live.add(a.id);
+    const c=await caches.open(PDF_CACHE); let n=0;
+    for(const req of await c.keys()){
+      const id=decodeURIComponent(new URL(req.url).pathname.split("/").pop()||"");
+      if(id && !live.has(id)){ await c.delete(req); n++; }
+    }
+    if(n){ updateLines(); if(current) renderItem(); }
+  }catch(e){}
+}
 const pdfKey=a=>"./_pdf/"+a.id;
 async function cachedPdf(a){ try{ const c=await caches.open(PDF_CACHE); const r=await c.match(pdfKey(a)); return r? await r.blob() : null; }catch(e){ return null; } }
 async function downloadPdf(it,a){             // returns Blob or throws
