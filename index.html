@@ -152,7 +152,7 @@ dt{color:var(--muted)} dd{margin:0;font-weight:600;font-variant-numeric:tabular-
 <script>
 // ================== SETTINGS (edit these) ==================
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwtY8NOUGU8S1A9uiwFsaNFA-00dfA2mGYKGq49tQB1xtl7SR7td6Q1GvtT7M8M1Ph2/exec";   // the Web app URL from your Apps Script (ends in /exec)
-const APP_VERSION = "1.3";
+const APP_VERSION = "1.4";
 // ===========================================================
 
 (function(){
@@ -343,8 +343,8 @@ async function renderItem(){
     let ready=null;                                   // PDF held in memory so a tap can open it straight away
     const setReady=b=>{ ready=b; bOpen.textContent=b?"View cert":"Open cert"; };
     const refresh=async()=>{ const have=await cachedPdf(a); if(have&&!ready) setReady(have);
-      badge.textContent= have? "✓ Saved on this phone — opens without signal" : waiting.some(w=>w.id===it.id)? "Waiting for signal — it will download automatically" : online()? "Not saved on this phone" : "Not saved on this phone — needs signal";
-      badge.style.color= have? "var(--ok)" : "var(--muted)"; bKeep.textContent= have? "Remove from phone" : "Keep offline"; return have; };
+      badge.textContent= have? "✓ Available offline — a copy is kept in this app" : waiting.some(w=>w.id===it.id)? "Waiting for signal — it will download automatically" : online()? "Opens online" : "Needs signal to open";
+      badge.style.color= have? "var(--ok)" : "var(--muted)"; bKeep.textContent= have? "Remove offline copy" : "Keep offline"; return have; };
     refresh();
     bOpen.onclick=async()=>{
       if(ready){ openBlob(ready,a.filename,false); return; }
@@ -458,7 +458,7 @@ function showFolder(id){
     tools.replaceWith(form); inp.focus(); inp.select(); };
   let armed=false;
   bDel.onclick=()=>{ if(!armed){ armed=true; bDel.textContent="Tap again to delete"; bDel.style.color="var(--bad)"; setTimeout(()=>{ armed=false; bDel.textContent="Delete folder"; bDel.style.color=""; },4000); return; }
-    folders=folders.filter(x=>x.id!==f.id); saveFolders(); showFolders(); toast("Folder deleted. The certs stay saved on this phone."); };
+    folders=folders.filter(x=>x.id!==f.id); saveFolders(); showFolders(); toast("Folder deleted. Offline copies of its certs stay in the app."); };
   tools.append(bRen,bDel); card.append(tools);
   box.append(card); window.scrollTo(0,0);
 }
@@ -556,7 +556,7 @@ async function updateLines(){
   if(waiting.length){ w.hidden=false; w.textContent=`Waiting for signal: ${waiting.map(x=>x.sn).join(", ")}. ${on?"Downloading…":"These certs download automatically when you're back in service."}`; }
   else w.hidden=true;
   let saved=0; try{ const c=await caches.open(PDF_CACHE); saved=(await c.keys()).length; }catch(e){}
-  $("foot").textContent=`v${APP_VERSION} · ${saved} cert PDF${saved===1?"":"s"} saved on this phone`;
+  $("foot").textContent=`v${APP_VERSION} · ${saved} cert${saved===1?"":"s"} available offline`;
 }
 
 // ---------- scanner ----------
