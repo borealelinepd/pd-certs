@@ -152,7 +152,7 @@ dt{color:var(--muted)} dd{margin:0;font-weight:600;font-variant-numeric:tabular-
 <script>
 // ================== SETTINGS (edit these) ==================
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwtY8NOUGU8S1A9uiwFsaNFA-00dfA2mGYKGq49tQB1xtl7SR7td6Q1GvtT7M8M1Ph2/exec";   // the Web app URL from your Apps Script (ends in /exec)
-const APP_VERSION = "1.1";
+const APP_VERSION = "1.2";
 // ===========================================================
 
 (function(){
@@ -340,25 +340,33 @@ async function renderItem(){
     const bSave=document.createElement("button"); bSave.type="button"; bSave.textContent="Save to phone";
     const bKeep=document.createElement("button"); bKeep.type="button"; bKeep.textContent="Keep offline";
     acts.append(bOpen,bSave,bKeep); wrap.append(fn,badge,acts); card.append(wrap);
-    const refresh=async()=>{ const have=await cachedPdf(a);
+    let ready=null;                                   // PDF held in memory so a tap can open it straight away
+    const setReady=b=>{ ready=b; bOpen.textContent=b?"View cert":"Open cert"; };
+    const refresh=async()=>{ const have=await cachedPdf(a); if(have&&!ready) setReady(have);
       badge.textContent= have? "✓ Saved on this phone — opens without signal" : waiting.some(w=>w.id===it.id)? "Waiting for signal — it will download automatically" : online()? "Not saved on this phone" : "Not saved on this phone — needs signal";
       badge.style.color= have? "var(--ok)" : "var(--muted)"; bKeep.textContent= have? "Remove from phone" : "Keep offline"; return have; };
     refresh();
-    bOpen.onclick=async()=>{ const have=await cachedPdf(a); if(have){ openBlob(have,a.filename,false); return; }
+    bOpen.onclick=async()=>{
+      if(ready){ openBlob(ready,a.filename,false); return; }
       if(!online()){ addWaiting(it); refresh(); toast("No signal. It will download when you're back in service."); return; }
-      bOpen.disabled=true; bOpen.textContent="Opening…";
-      try{ const blob=await downloadPdf(it,a); openBlob(blob,a.filename,false); }
-      catch(e){ toast(navigator.onLine===false?"Lost signal. It will download when you're back in service.":"Couldn't get the cert. Try again in a minute."); if(navigator.onLine===false){ addWaiting(it); } }
-      finally{ bOpen.disabled=false; bOpen.textContent="Open cert"; refresh(); } };
-    bSave.onclick=async()=>{ let blob=await cachedPdf(a);
-      if(!blob){ if(!online()){ addWaiting(it); refresh(); toast("No signal. It will download when you're back in service."); return; }
-        bSave.disabled=true; try{ blob=await downloadPdf(it,a); }catch(e){ bSave.disabled=false; toast("Couldn't get the cert. Try again in a minute."); return; } bSave.disabled=false; }
-      openBlob(blob,a.filename,true); refresh(); };
+      bOpen.disabled=true; bOpen.textContent=a.size>3e6?`Downloading ${fmtSize(a.size)}…`:"Downloading…";
+      try{ const blob=await downloadPdf(it,a); setReady(blob); bOpen.disabled=false; toast("Cert ready. Tap View cert."); }
+      catch(e){ bOpen.disabled=false; setReady(null);
+        if(navigator.onLine===false){ addWaiting(it); toast("Lost signal. It will download when you're back in service."); }
+        else toast("Couldn't get the cert ("+(e.code||e.message||"error")+"). Try again in a minute."); }
+      finally{ refresh(); } };
+    bSave.onclick=async()=>{
+      if(ready){ openBlob(ready,a.filename,true); return; }
+      if(!online()){ addWaiting(it); refresh(); toast("No signal. It will download when you're back in service."); return; }
+      bSave.disabled=true; const old=bSave.textContent; bSave.textContent="Downloading…";
+      try{ const blob=await downloadPdf(it,a); setReady(blob); toast("Cert ready. Tap Save to phone again."); }
+      catch(e){ toast("Couldn't get the cert ("+(e.code||e.message||"error")+"). Try again in a minute."); }
+      finally{ bSave.disabled=false; bSave.textContent=old; refresh(); } };
     bKeep.onclick=async()=>{ const have=await cachedPdf(a);
-      if(have){ try{ const c=await caches.open(PDF_CACHE); await c.delete(pdfKey(a)); }catch(e){} refresh(); updateLines(); return; }
+      if(have){ try{ const c=await caches.open(PDF_CACHE); await c.delete(pdfKey(a)); }catch(e){} setReady(null); refresh(); updateLines(); return; }
       if(!online()){ addWaiting(it); refresh(); toast("No signal. It will download when you're back in service."); return; }
       bKeep.disabled=true; bKeep.textContent="Saving…";
-      try{ await downloadPdf(it,a); toast("Saved. This cert now opens without signal."); }
+      try{ setReady(await downloadPdf(it,a)); toast("Saved. This cert now opens without signal."); }
       catch(e){ toast("Couldn't save the cert. Try again in a minute."); }
       finally{ bKeep.disabled=false; refresh(); updateLines(); } };
   }
