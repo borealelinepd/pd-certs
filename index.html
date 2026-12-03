@@ -78,7 +78,10 @@ dt{color:var(--muted)} dd{margin:0;font-weight:600;font-variant-numeric:tabular-
 .sheet .bar{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:14px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:#0b0f13;color:#fff}
 .frame{position:absolute;left:50%;top:42%;width:min(68vw,320px);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid rgba(255,255,255,.9);border-radius:16px;box-shadow:0 0 0 100vmax rgba(0,0,0,.35);pointer-events:none}
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:.9rem;font-weight:600;z-index:30;max-width:calc(100% - 32px);text-align:center}
-.foot{font-size:.8rem;color:var(--muted);text-align:center}
+.foot{font-size:.8rem;color:var(--muted);text-align:center;display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap}
+.linkbtn{min-height:0;padding:4px 10px;font-size:.8rem;font-weight:600;color:var(--accent);background:transparent;border-color:var(--line);border-radius:999px}
+.stat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-variant-numeric:tabular-nums}
+.stat span:nth-child(even){font-weight:700;text-align:right}
 .bar2{display:flex;gap:10px}
 .filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .filters select{font:inherit;font-size:.95rem;padding:11px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--fg);min-width:0;width:100%}
@@ -159,7 +162,7 @@ dt{color:var(--muted)} dd{margin:0;font-weight:600;font-variant-numeric:tabular-
   <section id="folders" hidden></section>
   <section id="folder" hidden></section>
 
-  <p class="foot" id="foot"></p>
+  <div class="foot"><span id="foot"></span> <button type="button" class="linkbtn" id="manageBtn" hidden>Manage</button></div>
 </main>
 
 <div class="sheet" id="scanner" hidden>
@@ -177,12 +180,20 @@ dt{color:var(--muted)} dd{margin:0;font-weight:600;font-variant-numeric:tabular-
   <form class="inline" id="pickNew"><input id="pickName" placeholder="New folder, e.g. Pad 7-14 job" autocomplete="off"><button class="primary" type="submit">Add</button></form>
   <button type="button" id="pickDone">Done</button>
 </div></div>
+<div class="modal" id="offlineBox" hidden><div class="box" role="dialog" aria-label="Offline copies">
+  <h3>Offline copies on this device</h3>
+  <div class="stat" id="offStats"></div>
+  <p class="muted" style="margin:0;font-size:.88rem">These are cert copies kept inside the app so they open without signal. Clearing them doesn't change your folders, the item list or anything in Airtable. Certs download again the next time they're opened with signal.</p>
+  <button type="button" id="clearLoose">Clear copies not in a folder</button>
+  <button type="button" id="clearAll">Clear all offline copies</button>
+  <button type="button" class="primary" id="offDone">Done</button>
+</div></div>
 <div class="toast" id="toast" hidden></div>
 
 <script>
 // ================== SETTINGS (edit these) ==================
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwtY8NOUGU8S1A9uiwFsaNFA-00dfA2mGYKGq49tQB1xtl7SR7td6Q1GvtT7M8M1Ph2/exec";   // the Web app URL from your Apps Script (ends in /exec)
-const APP_VERSION = "2.0";
+const APP_VERSION = "2.1";
 // ===========================================================
 
 (function(){
@@ -263,7 +274,7 @@ async function downloadPdf(it,a){             // returns Blob or throws
   const j=await api({a:"pdf",id:it.id,att:a.id});
   const bin=atob(j.b64), bytes=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
   const blob=new Blob([bytes],{type:"application/pdf"});
-  try{ const c=await caches.open(PDF_CACHE); await c.put(pdfKey(a), new Response(blob,{headers:{"Content-Type":"application/pdf"}})); }catch(e){}
+  try{ const c=await caches.open(PDF_CACHE); await c.put(pdfKey(a), new Response(blob,{headers:{"Content-Type":"application/pdf","X-Size":String(blob.size)}})); }catch(e){}
   return blob;
 }
 function openBlob(blob,filename,save){
@@ -667,6 +678,46 @@ function doShare(f,btn,prep){
       saveBlob(prep.zipBlob, prep.zip.name); toast("Sharing didn't work here, so the folder was saved as "+prep.zip.name+" instead."); });
 }
 
+// ---------- managing offline copies ----------
+async function offlineCopies(){            // [{req, id, size, inFolder}]
+  const inFolder=new Set();
+  for(const f of folders) for(const iid of f.items){ const it=itemById(iid); if(it) for(const a of it.pdfs||[]) inFolder.add(a.id); }
+  const out=[]; try{ const c=await caches.open(PDF_CACHE);
+    for(const req of await c.keys()){
+      const id=decodeURIComponent(new URL(req.url).pathname.split("/").pop()||"");
+      const r=await c.match(req); let size=+(r&&r.headers.get("X-Size"))||0;
+      if(!size && r){ try{ size=(await r.blob()).size; }catch(e){} }
+      out.push({req,id,size,inFolder:inFolder.has(id)}); } }catch(e){}
+  return out;
+}
+const mb=b=>!b?"0 MB":b>=1048576?(b/1048576).toFixed(b>=104857600?0:1)+" MB":Math.max(1,Math.round(b/1024))+" KB";
+let clearArm="";
+async function showOffline(){
+  const list=await offlineCopies();
+  const sum=a=>a.reduce((t,x)=>t+x.size,0), inF=list.filter(x=>x.inFolder), loose=list.filter(x=>!x.inFolder);
+  const st=$("offStats"); st.textContent="";
+  for(const [k,v] of [["All offline copies",`${list.length} · ${mb(sum(list))}`],["In a folder",`${inF.length} · ${mb(sum(inF))}`],["Not in a folder",`${loose.length} · ${mb(sum(loose))}`]]){
+    const a=document.createElement("span"); a.textContent=k; const b=document.createElement("span"); b.textContent=v; st.append(a,b); }
+  clearArm="";
+  $("clearLoose").textContent=`Clear copies not in a folder (${loose.length})`; $("clearLoose").disabled=!loose.length; $("clearLoose").style.color="";
+  $("clearAll").textContent=`Clear all offline copies (${list.length})`; $("clearAll").disabled=!list.length; $("clearAll").style.color="";
+  $("offlineBox").hidden=false;
+}
+async function clearCopies(which,btn){
+  if(clearArm!==which){ clearArm=which; btn.textContent="Tap again to clear"; btn.style.color="var(--bad)"; return; }
+  btn.disabled=true; btn.textContent="Clearing…";
+  const list=await offlineCopies(); let n=0, bytes=0;
+  try{ const c=await caches.open(PDF_CACHE);
+    for(const x of list){ if(which==="all"||!x.inFolder){ await c.delete(x.req); n++; bytes+=x.size; } } }catch(e){}
+  toast(`Cleared ${n} offline cop${n===1?"y":"ies"} (${mb(bytes)}).`);
+  await updateLines(); if(current) renderItem(); showOffline();
+}
+$("manageBtn").onclick=showOffline;
+$("clearLoose").onclick=()=>clearCopies("loose",$("clearLoose"));
+$("clearAll").onclick=()=>clearCopies("all",$("clearAll"));
+$("offDone").onclick=()=>{ $("offlineBox").hidden=true; };
+$("offlineBox").onclick=e=>{ if(e.target===$("offlineBox")) $("offlineBox").hidden=true; };
+
 // ---------- status lines ----------
 async function updateLines(){
   const on=online(); const n=$("net"); n.textContent=on?"Online":"No signal"; n.classList.toggle("off",!on);
@@ -677,6 +728,7 @@ async function updateLines(){
   else w.hidden=true;
   let saved=0; try{ const c=await caches.open(PDF_CACHE); saved=(await c.keys()).length; }catch(e){}
   $("foot").textContent=`v${APP_VERSION} · ${saved} cert${saved===1?"":"s"} available offline`;
+  $("manageBtn").hidden=!saved;
 }
 
 // ---------- scanner ----------
